@@ -20,10 +20,13 @@ BugReports: https://github.com/posit-dev/segue/issues
 Imports: 
     broom,
     cli,
+    dplyr,
     purrr,
     rlang (>= 1.2.0),
     tibble,
-    tidyselect
+    tidyr,
+    tidyselect,
+    utils
 Suggests:
     coin,
     haven,
