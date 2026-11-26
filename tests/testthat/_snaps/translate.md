@@ -58,6 +58,27 @@
       -- SAS Code template -----------------------------------------------------------
       No known SAS equivalent
 
+# translate() shows several R calls and SAS procs
+
+    Code
+      translate(res)
+    Message
+      -- R Code template -------------------------------------------------------------
+    Output
+      f(x)
+      g(y)
+    Message
+      
+      -- SAS Code template -----------------------------------------------------------
+    Output
+      proc freq data=&dsn;
+        tables &row*&col;
+      run;
+      
+      proc means data=&dsn;
+        var &var;
+      run;
+
 # translate() validates inputs
 
     Code

@@ -166,9 +166,7 @@ bin_prop_test_exact_r <- function(num_events, num_total, options = list()) {
     )
   }
 
-  sas_code <- list()
-
-  list(results = res, code = list(r = cl, sas = sas_code))
+  list(results = res, code = list(r = list(cl), sas = list()))
 }
 
 
@@ -194,7 +192,7 @@ bin_prop_test_exact_sas <- function(num_events, num_total, options = list()) {
     exact = "binomial"
   )
 
-  list(results = res, code = list(r = cl, sas = sas_code))
+  list(results = res, code = list(r = list(cl), sas = list(sas_code)))
 }
 
 bin_prop_test_score <- function(num_events, num_total, options = list()) {
@@ -221,5 +219,5 @@ bin_prop_test_score <- function(num_events, num_total, options = list()) {
       tables = "{analysis column} / binomial(cl=score)"
     )
 
-  list(results = res, code = list(r = cl, sas = sas_code))
+  list(results = res, code = list(r = list(cl), sas = list(sas_code)))
 }

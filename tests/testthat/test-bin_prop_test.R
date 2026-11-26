@@ -24,14 +24,14 @@ test_that("bin_prop_test() returns a segue object", {
   )
   expect_equal(
     res$code$r,
-    rlang::call2(
+    list(rlang::call2(
       "binom.test",
       .ns = "stats",
       x = 4L,
       n = 6L,
       alternative = "two.sided",
       p = 0.5
-    )
+    ))
   )
 })
 
@@ -72,18 +72,18 @@ test_that("bin_prop_test() can use exact_binom_test_sas()", {
   )
   expect_equal(
     res$code$r,
-    rlang::call2(
+    list(rlang::call2(
       "exact_binom_test_sas",
       .ns = "segue",
       x = 17L,
       n = 25L,
       alternative = "greater",
       p = 0.3
-    )
+    ))
   )
   expect_equal(
     res$code$sas,
-    list(proc = "freq", tables = "resp / binomial", exact = "binomial")
+    list(list(proc = "freq", tables = "resp / binomial", exact = "binomial"))
   )
 })
 
@@ -113,7 +113,7 @@ test_that("bin_prop_test() can use prop.test()", {
   )
   expect_equal(
     res$code$r,
-    rlang::call2(
+    list(rlang::call2(
       "prop.test",
       .ns = "stats",
       x = 8L,
@@ -121,15 +121,15 @@ test_that("bin_prop_test() can use prop.test()", {
       alternative = "less",
       p = 0.3,
       correct = FALSE
-    )
+    ))
   )
   expect_equal(
     res$code$sas,
-    list(
+    list(list(
       proc = "freq",
       data = "{data set}",
       tables = "{analysis column} / binomial(cl=score)"
-    )
+    ))
   )
 })
 
@@ -148,24 +148,24 @@ test_that("bin_prop_test() creates SAS code", {
   skip("until new methods available")
   y <- factor(c("a", "b", "a", "a", "b", "a"))
 
-  expect_snapshot(rlang::exec("sas_proc", !!!(bin_prop_test(y)$code$sas)))
+  expect_snapshot(rlang::exec("sas_proc", !!!(bin_prop_test(y)$code$sas[[1]])))
 
   expect_snapshot(
     rlang::exec(
       "sas_proc",
-      !!!(bin_prop_test(y, null_value = 0.2)$code$sas)
+      !!!(bin_prop_test(y, null_value = 0.2)$code$sas[[1]])
     )
   )
   expect_snapshot(
     rlang::exec(
       "sas_proc",
-      !!!(bin_prop_test(y, event_level = "b")$code$sas)
+      !!!(bin_prop_test(y, event_level = "b")$code$sas[[1]])
     )
   )
   expect_snapshot(
     rlang::exec(
       "sas_proc",
-      !!!(bin_prop_test(y, event_level = "b", null_value = 0.2)$code$sas)
+      !!!(bin_prop_test(y, event_level = "b", null_value = 0.2)$code$sas[[1]])
     )
   )
 })

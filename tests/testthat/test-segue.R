@@ -1,26 +1,35 @@
 test_that("new_segue() creates objects", {
   res <- new_segue(
-    code = list(r = quote(f(x)), sas = list()),
+    code = list(r = list(quote(f(x))), sas = list(list(proc = "freq"))),
     classes = "thing"
   )
   expect_s3_class(res, c("thing", "segue_object"))
   expect_named(res, c("code", "results", "options", "data_characteristics"))
 
-  res_null <- new_segue(code = list(r = NULL, sas = list()))
-  expect_s3_class(res_null, "segue_object")
-  expect_null(res_null$code$r)
-  expect_equal(res_null$code$sas, list())
+  res_empty <- new_segue(code = list(r = list(), sas = list()))
+  expect_s3_class(res_empty, "segue_object")
+  expect_equal(res_empty$code$r, list())
+  expect_equal(res_empty$code$sas, list())
 })
 
 test_that("new_segue() validates inputs", {
-  cls <- list(r = quote(f(x)), sas = list())
+  cls <- list(r = list(quote(f(x))), sas = list())
 
   expect_snapshot(error = TRUE, new_segue(code = 1))
-  expect_snapshot(error = TRUE, new_segue(code = list(r = NULL)))
-  expect_snapshot(error = TRUE, new_segue(code = list(r = 1, sas = list())))
+  expect_snapshot(error = TRUE, new_segue(code = list(r = list())))
+  expect_snapshot(error = TRUE, new_segue(code = list(r = NULL, sas = list())))
   expect_snapshot(
     error = TRUE,
-    new_segue(code = list(r = quote(f(x)), sas = 1))
+    new_segue(code = list(r = quote(f(x)), sas = list()))
+  )
+  expect_snapshot(
+    error = TRUE,
+    new_segue(code = list(r = list(quote(f(x)), 1), sas = list()))
+  )
+  expect_snapshot(error = TRUE, new_segue(code = list(r = list(), sas = 1)))
+  expect_snapshot(
+    error = TRUE,
+    new_segue(code = list(r = list(), sas = list("freq")))
   )
   expect_snapshot(error = TRUE, new_segue(code = cls, options = 1))
   expect_snapshot(error = TRUE, new_segue(code = cls, results = 1))
