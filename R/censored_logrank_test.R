@@ -120,6 +120,32 @@ censored_logrank_test <- function(
   )
   formula <- rlang::new_formula(lhs, rhs, env = formula_env)
 
+  # SAS code for PROC LIFETEST. Expressions that aren't a single column get a
+  # placeholder, such as `&time`.
+  sas_group <- sas_column(rlang::quo_get_expr(group_quo), "&group")
+  event_expr <- rlang::quo_get_expr(event_quo)
+  sas_censor <- if (rlang::is_symbol(event_expr)) {
+    paste0(rlang::as_string(event_expr), "(0)")
+  } else {
+    "&censor(&censor_values)"
+  }
+  sas_test <- switch(weights, log_rank = "logrank", peto_peto = "fleming(1,0)")
+  sas_strata <- if (length(strata) > 0) {
+    c(strata, "/", paste0("group=", sas_group))
+  } else {
+    c(sas_group, "/")
+  }
+  code_sas <- list(
+    proc = "lifetest",
+    data = sas_column(data_expr, "&dsn"),
+    time = paste0(
+      sas_column(rlang::quo_get_expr(time_quo), "&time"),
+      "*",
+      sas_censor
+    ),
+    strata = c(sas_strata, paste0("test=", sas_test))
+  )
+
   # Each arm is compared against the reference arm. With more than two arms,
   # each comparison uses only the rows of those two arms.
   arms <- setdiff(levels(group), reference_level)
@@ -153,6 +179,15 @@ censored_logrank_test <- function(
     ))
     fit$call <- code_r
 
+    if (length(arms) > 1) {
+      code_sas$where <- paste0(
+        sas_group,
+        " in (",
+        paste0("\"", c(reference_level, arm), "\"", collapse = ", "),
+        ")"
+      )
+    }
+
     # `survdiff()` drops the other arms and keeps the order of the levels.
     # With strata, `obs` and `exp` have one column per stratum.
     k <- match(arm, intersect(levels(group), c(reference_level, arm)))
@@ -162,7 +197,7 @@ censored_logrank_test <- function(
       o_minus_e = rowSums(as.matrix(fit$obs - fit$exp))[k],
       variance = fit$var[k, k]
     )
-    list(fit = fit, code_r = code_r, row = row)
+    list(fit = fit, code_r = code_r, code_sas = code_sas, row = row)
   }
   comparisons <- purrr::map(arms, compare_arm)
 
@@ -178,7 +213,10 @@ censored_logrank_test <- function(
   )
 
   new_segue(
-    code = list(r = purrr::map(comparisons, "code_r"), sas = list()),
+    code = list(
+      r = purrr::map(comparisons, "code_r"),
+      sas = purrr::map(comparisons, "code_sas")
+    ),
     results = list(tests = tests, fits = purrr::map(comparisons, "fit")),
     options = list(
       alternative = alternative,
@@ -198,4 +236,37 @@ censored_logrank_test <- function(
 #' @export
 tidy.censored_logrank_test <- function(x, ...) {
   x$results$tests
+}
+
+#' @export
+print.censored_logrank_test <- function(x, ...) {
+  test <- switch(
+    x$options$weights,
+    log_rank = "Log-rank test",
+    peto_peto = "Peto-Peto test"
+  )
+  sides <- switch(
+    x$options$alternative,
+    two_sided = "two-sided",
+    lesser = "one-sided, lesser",
+    greater = "one-sided, greater"
+  )
+  details <- paste(
+    c(if (length(x$options$strata) > 0) "stratified", sides),
+    collapse = ", "
+  )
+  cli::cli_inform(
+    "{test} ({details}), reference: {x$options$reference_level}"
+  )
+  report_missing_simple(x)
+  invisible(x)
+}
+
+# The column name for SAS code, or a placeholder if `expr` isn't a column.
+sas_column <- function(expr, placeholder) {
+  if (rlang::is_symbol(expr)) {
+    rlang::as_string(expr)
+  } else {
+    placeholder
+  }
 }

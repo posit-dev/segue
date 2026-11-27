@@ -89,3 +89,105 @@
       Error in `censored_logrank_test()`:
       ! `weights` must be one of "log_rank" or "peto_peto", not "gehan".
 
+# censored_logrank_test() print method
+
+    Code
+      res <- print(censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P))
+    Message
+      Log-rank test (two-sided), reference: Control
+      No missing values
+
+---
+
+    Code
+      print(censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, strata = STRAT1,
+      alternative = "lesser", weights = "peto_peto"))
+    Message
+      Peto-Peto test (stratified, one-sided, lesser), reference: Control
+      i There were 2 missing cases that were removed prior to analysis.
+
+# censored_logrank_test() shows R and SAS code
+
+    Code
+      translate(censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P))
+    Message
+      -- R Code template -------------------------------------------------------------
+    Output
+      survival::survdiff(Surv(AVAL, CNSR == 0) ~ TRT01P, data = adtte, 
+          rho = 0)
+    Message
+      
+      -- SAS Code template -----------------------------------------------------------
+    Output
+      proc lifetest data=adtte;
+        time AVAL*&censor(&censor_values);
+        strata TRT01P / test=logrank;
+      run;
+
+---
+
+    Code
+      translate(censored_logrank_test(adtte, AVAL, EVENT, TRT01P))
+    Message
+      -- R Code template -------------------------------------------------------------
+    Output
+      survival::survdiff(Surv(AVAL, EVENT) ~ TRT01P, data = adtte, 
+          rho = 0)
+    Message
+      
+      -- SAS Code template -----------------------------------------------------------
+    Output
+      proc lifetest data=adtte;
+        time AVAL*EVENT(0);
+        strata TRT01P / test=logrank;
+      run;
+
+---
+
+    Code
+      translate(censored_logrank_test(adtte, AVAL / 30, CNSR == 0, TRT01P, strata = c(
+        STRAT1, STRAT2), weights = "peto_peto"))
+    Message
+      -- R Code template -------------------------------------------------------------
+    Output
+      survival::survdiff(Surv(AVAL/30, CNSR == 0) ~ TRT01P + strata(STRAT1, 
+          STRAT2), data = adtte, rho = 1)
+    Message
+      
+      -- SAS Code template -----------------------------------------------------------
+    Output
+      proc lifetest data=adtte;
+        time &time*&censor(&censor_values);
+        strata STRAT1 STRAT2 / group=TRT01P test=fleming(1,0);
+      run;
+
+---
+
+    Code
+      translate(censored_logrank_test(adtte3, AVAL, CNSR == 0, TRT01P, strata = STRAT1))
+    Message
+      -- R Code template -------------------------------------------------------------
+    Output
+      survival::survdiff(Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1), 
+          data = adtte3, subset = TRT01P %in% c("Control", "Low dose"), 
+          rho = 0)
+      
+      survival::survdiff(Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1), 
+          data = adtte3, subset = TRT01P %in% c("Control", "High dose"), 
+          rho = 0)
+    Message
+      
+      -- SAS Code template -----------------------------------------------------------
+    Output
+      proc lifetest data=adtte3;
+        time AVAL*&censor(&censor_values);
+        strata STRAT1 / group=TRT01P test=logrank;
+        where TRT01P in ("Control", "Low dose");
+      run;
+      
+      proc lifetest data=adtte3;
+        time AVAL*&censor(&censor_values);
+        strata STRAT1 / group=TRT01P test=logrank;
+        where TRT01P in ("Control", "High dose");
+      run;
+

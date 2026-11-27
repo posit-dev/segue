@@ -374,3 +374,58 @@ test_that("censored_logrank_test() validates inputs", {
     censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, weights = "gehan")
   )
 })
+
+test_that("censored_logrank_test() print method", {
+  adtte <- simulate_adtte()
+  expect_snapshot(
+    res <- print(censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P))
+  )
+  expect_s3_class(res, "censored_logrank_test")
+
+  adtte$AVAL[1:2] <- NA
+  expect_snapshot(
+    print(censored_logrank_test(
+      adtte,
+      AVAL,
+      CNSR == 0,
+      TRT01P,
+      strata = STRAT1,
+      alternative = "lesser",
+      weights = "peto_peto"
+    ))
+  )
+})
+
+test_that("censored_logrank_test() shows R and SAS code", {
+  adtte <- simulate_adtte()
+  adtte$EVENT <- adtte$CNSR == 0
+
+  expect_snapshot(translate(censored_logrank_test(
+    adtte,
+    AVAL,
+    CNSR == 0,
+    TRT01P
+  )))
+  expect_snapshot(translate(censored_logrank_test(adtte, AVAL, EVENT, TRT01P)))
+  expect_snapshot(
+    translate(censored_logrank_test(
+      adtte,
+      AVAL / 30,
+      CNSR == 0,
+      TRT01P,
+      strata = c(STRAT1, STRAT2),
+      weights = "peto_peto"
+    ))
+  )
+
+  adtte3 <- simulate_adtte3()
+  expect_snapshot(
+    translate(censored_logrank_test(
+      adtte3,
+      AVAL,
+      CNSR == 0,
+      TRT01P,
+      strata = STRAT1
+    ))
+  )
+})
