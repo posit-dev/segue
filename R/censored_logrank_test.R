@@ -12,6 +12,9 @@
 #' @param group <[`data-masking`][rlang::args_data_masking]> The treatment
 #'   group, e.g. `TRT01P`.
 #' @param ... Not currently used.
+#' @param strata <[`tidy-select`][tidyselect::language]> Columns that define
+#'   the strata, e.g. `c(STRAT1, STRAT2)`. The default `NULL` gives an
+#'   unstratified test.
 #'
 #' @return An object with classes `"censored_logrank_test"` and
 #'   `"segue_object"` with elements
@@ -22,7 +25,14 @@
 #'   - `options`: records options that were used by the function.
 #' @seealso [survival::survdiff()]
 #' @export
-censored_logrank_test <- function(data, time, event, group, ...) {
+censored_logrank_test <- function(
+  data,
+  time,
+  event,
+  group,
+  ...,
+  strata = NULL
+) {
   rlang::check_dots_empty()
   data_expr <- rlang::enexpr(data)
   time <- rlang::enquo(time)
@@ -32,12 +42,21 @@ censored_logrank_test <- function(data, time, event, group, ...) {
   time_vec <- rlang::eval_tidy(time, data)
   event_vec <- rlang::eval_tidy(event, data)
   group_vec <- factor(rlang::eval_tidy(group, data))
+  strata <- names(tidyselect::eval_select(rlang::enquo(strata), data))
   reference_level <- levels(group_vec)[1]
 
   # ----------------------------------------------------------------------------
   # The R code shows the data by its expression, e.g. `data = adtte`. To avoid
   # evaluating that expression twice, the evaluated call uses the data itself.
 
+  rhs <- rlang::quo_get_expr(group)
+  if (length(strata) > 0) {
+    rhs <- rlang::call2(
+      "+",
+      rhs,
+      rlang::call2("strata", !!!rlang::syms(strata))
+    )
+  }
   formula_expr <- rlang::call2(
     "~",
     rlang::call2(
@@ -45,7 +64,7 @@ censored_logrank_test <- function(data, time, event, group, ...) {
       rlang::quo_get_expr(time),
       rlang::quo_get_expr(event)
     ),
-    rlang::quo_get_expr(group)
+    rhs
   )
   code_r <- rlang::call2(
     "survdiff",
@@ -55,7 +74,11 @@ censored_logrank_test <- function(data, time, event, group, ...) {
     rho = 0
   )
 
-  formula_env <- rlang::env(rlang::quo_get_env(time), Surv = survival::Surv)
+  formula_env <- rlang::env(
+    rlang::quo_get_env(time),
+    Surv = survival::Surv,
+    strata = survival::strata
+  )
   fit <- rlang::eval_bare(rlang::call2(
     "survdiff",
     .ns = "survival",
@@ -67,8 +90,9 @@ censored_logrank_test <- function(data, time, event, group, ...) {
 
   # ----------------------------------------------------------------------------
 
+  # With strata, `obs` and `exp` have one column per stratum.
   k <- 2
-  o_minus_e <- fit$obs[k] - fit$exp[k]
+  o_minus_e <- rowSums(as.matrix(fit$obs - fit$exp))[k]
   variance <- fit$var[k, k]
   statistic <- o_minus_e / sqrt(variance)
 
@@ -84,7 +108,7 @@ censored_logrank_test <- function(data, time, event, group, ...) {
   new_segue(
     code = list(r = list(code_r), sas = list()),
     results = list(tests = tests, fits = list(fit)),
-    options = list(reference_level = reference_level),
+    options = list(reference_level = reference_level, strata = strata),
     data_characteristics = list(
       total = length(time_vec),
       events = vapply(split(event_vec, group_vec), sum, integer(1))

@@ -23,7 +23,8 @@ Imports:
     purrr,
     rlang (>= 1.2.0),
     survival,
-    tibble
+    tibble,
+    tidyselect
 Suggests: 
     haven,
     modeldata,
