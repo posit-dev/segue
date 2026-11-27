@@ -36,7 +36,7 @@ the strata, e.g. \code{c(STRAT1, STRAT2)}. The default \code{NULL} gives an
 unstratified test.}
 
 \item{reference_level}{A single string: the level of \code{group} that the other
-arm is compared against. The default \code{NULL} uses the first level.}
+arms are compared against. The default \code{NULL} uses the first level.}
 
 \item{alternative}{The alternative hypothesis, one of:
 \itemize{
@@ -67,8 +67,14 @@ and \code{fits}, the \code{\link[survival:survdiff]{survival::survdiff()}} resul
 }
 }
 \description{
-Compares the survival of two groups with a log-rank test. This is a wrapper
-around \code{\link[survival:survdiff]{survival::survdiff()}} that takes a data frame and its columns.
+Compares the survival of each treatment arm with a reference arm, using a
+log-rank test. This is a wrapper around \code{\link[survival:survdiff]{survival::survdiff()}} that takes a
+data frame and its columns.
+}
+\details{
+With more than two arms, each arm is compared with the reference arm in a
+separate test that uses only the rows of those two arms. The p-values are
+not adjusted for multiple comparisons.
 }
 \seealso{
 \code{\link[survival:survdiff]{survival::survdiff()}}

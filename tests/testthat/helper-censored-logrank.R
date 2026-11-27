@@ -28,3 +28,22 @@ simulate_adtte <- function() {
   )
   adtte
 }
+
+# Simulated three-arm trial, as in .claude/log-rank.qmd.
+simulate_adtte3 <- function() {
+  set.seed(15)
+  n <- 450
+  adtte3 <- data.frame(
+    TRT01P = factor(
+      rep(c("Control", "Low dose", "High dose"), length.out = n),
+      levels = c("Control", "Low dose", "High dose")
+    ),
+    STRAT1 = sample(c("Asia", "Europe", "North America"), n, replace = TRUE)
+  )
+  true_hr <- c(Control = 1, "Low dose" = 0.85, "High dose" = 0.7)
+  event_day <- ceiling(rexp(n, true_hr[as.character(adtte3$TRT01P)] / 300))
+  cutoff_day <- ceiling(runif(n, 90, 540))
+  adtte3$AVAL <- pmin(event_day, cutoff_day)
+  adtte3$CNSR <- as.integer(event_day > cutoff_day)
+  adtte3
+}

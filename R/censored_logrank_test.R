@@ -1,7 +1,12 @@
 #' Log-Rank Test for Censored Outcomes
 #'
-#' Compares the survival of two groups with a log-rank test. This is a wrapper
-#' around [survival::survdiff()] that takes a data frame and its columns.
+#' Compares the survival of each treatment arm with a reference arm, using a
+#' log-rank test. This is a wrapper around [survival::survdiff()] that takes a
+#' data frame and its columns.
+#'
+#' With more than two arms, each arm is compared with the reference arm in a
+#' separate test that uses only the rows of those two arms. The p-values are
+#' not adjusted for multiple comparisons.
 #'
 #' @param data A data frame.
 #' @param time <[`data-masking`][rlang::args_data_masking]> The time to event
@@ -16,7 +21,7 @@
 #'   the strata, e.g. `c(STRAT1, STRAT2)`. The default `NULL` gives an
 #'   unstratified test.
 #' @param reference_level A single string: the level of `group` that the other
-#'   arm is compared against. The default `NULL` uses the first level.
+#'   arms are compared against. The default `NULL` uses the first level.
 #' @param alternative The alternative hypothesis, one of:
 #'   - `"two_sided"`: the hazards differ.
 #'   - `"lesser"`: the arm has a lower hazard than the reference arm.
@@ -85,53 +90,66 @@ censored_logrank_test <- function(
     ),
     rhs
   )
-  code_r <- rlang::call2(
-    "survdiff",
-    .ns = "survival",
-    formula_expr,
-    data = data_expr,
-    rho = rho
-  )
-
   formula_env <- rlang::env(
     rlang::quo_get_env(time),
     Surv = survival::Surv,
     strata = survival::strata
   )
-  fit <- rlang::eval_bare(rlang::call2(
-    "survdiff",
-    .ns = "survival",
-    eval(formula_expr, formula_env),
-    data = data,
-    rho = rho
-  ))
-  fit$call <- code_r
+  formula <- eval(formula_expr, formula_env)
+
+  # Each arm is compared against the reference arm. With more than two arms,
+  # each comparison uses only the rows of those two arms.
+  arms <- setdiff(levels(group_vec), reference_level)
+
+  compare_arm <- function(arm) {
+    code_r <- rlang::call2(
+      "survdiff",
+      .ns = "survival",
+      formula_expr,
+      data = data_expr
+    )
+    if (length(arms) > 1) {
+      code_r$subset <- rlang::call2(
+        "%in%",
+        rlang::quo_get_expr(group),
+        rlang::call2("c", reference_level, arm)
+      )
+    }
+    code_r$rho <- rho
+
+    to_eval <- code_r
+    to_eval[[2]] <- formula
+    to_eval$data <- data
+    fit <- rlang::eval_bare(to_eval)
+    fit$call <- code_r
+
+    # `survdiff()` drops the other arms and keeps the order of the levels.
+    # With strata, `obs` and `exp` have one column per stratum.
+    k <- match(arm, intersect(levels(group_vec), c(reference_level, arm)))
+    row <- tibble::tibble(
+      group = arm,
+      reference_level = reference_level,
+      o_minus_e = rowSums(as.matrix(fit$obs - fit$exp))[k],
+      variance = fit$var[k, k]
+    )
+    list(fit = fit, code_r = code_r, row = row)
+  }
+  comparisons <- lapply(arms, compare_arm)
 
   # ----------------------------------------------------------------------------
 
-  # With strata, `obs` and `exp` have one column per stratum.
-  k <- which(levels(group_vec) != reference_level)
-  o_minus_e <- rowSums(as.matrix(fit$obs - fit$exp))[k]
-  variance <- fit$var[k, k]
-  statistic <- o_minus_e / sqrt(variance)
-
-  tests <- tibble::tibble(
-    group = levels(group_vec)[k],
-    reference_level = reference_level,
-    o_minus_e = o_minus_e,
-    variance = variance,
-    statistic = statistic,
-    p.value = switch(
-      alternative,
-      two_sided = 2 * stats::pnorm(-abs(statistic)),
-      lesser = stats::pnorm(statistic),
-      greater = stats::pnorm(statistic, lower.tail = FALSE)
-    )
+  tests <- purrr::list_rbind(lapply(comparisons, `[[`, "row"))
+  tests$statistic <- tests$o_minus_e / sqrt(tests$variance)
+  tests$p.value <- switch(
+    alternative,
+    two_sided = 2 * stats::pnorm(-abs(tests$statistic)),
+    lesser = stats::pnorm(tests$statistic),
+    greater = stats::pnorm(tests$statistic, lower.tail = FALSE)
   )
 
   new_segue(
-    code = list(r = list(code_r), sas = list()),
-    results = list(tests = tests, fits = list(fit)),
+    code = list(r = lapply(comparisons, `[[`, "code_r"), sas = list()),
+    results = list(tests = tests, fits = lapply(comparisons, `[[`, "fit")),
     options = list(
       alternative = alternative,
       weights = weights,
