@@ -171,6 +171,79 @@ test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
   )
 })
 
+test_that("censored_logrank_test() compares each arm against the reference", {
+  adtte3 <- simulate_adtte3()
+  res <- censored_logrank_test(
+    adtte3,
+    AVAL,
+    CNSR == 0,
+    TRT01P,
+    strata = STRAT1
+  )
+  fit_low <- survival::survdiff(
+    survival::Surv(AVAL, CNSR == 0) ~ TRT01P + survival::strata(STRAT1),
+    data = adtte3[adtte3$TRT01P %in% c("Control", "Low dose"), ]
+  )
+  fit_high <- survival::survdiff(
+    survival::Surv(AVAL, CNSR == 0) ~ TRT01P + survival::strata(STRAT1),
+    data = adtte3[adtte3$TRT01P %in% c("Control", "High dose"), ]
+  )
+
+  expect_equal(res$results$tests$group, c("Low dose", "High dose"))
+  expect_equal(res$results$tests$reference_level, c("Control", "Control"))
+  expect_equal(
+    res$results$tests$o_minus_e,
+    c(
+      sum(fit_low$obs[2, ] - fit_low$exp[2, ]),
+      sum(fit_high$obs[2, ] - fit_high$exp[2, ])
+    )
+  )
+  expect_equal(
+    res$results$tests$p.value,
+    c(fit_low$pvalue, fit_high$pvalue)
+  )
+  expect_length(res$results$fits, 2)
+  expect_equal(
+    res$code$r,
+    list(
+      quote(survival::survdiff(
+        Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1),
+        data = adtte3,
+        subset = TRT01P %in% c("Control", "Low dose"),
+        rho = 0
+      )),
+      quote(survival::survdiff(
+        Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1),
+        data = adtte3,
+        subset = TRT01P %in% c("Control", "High dose"),
+        rho = 0
+      ))
+    )
+  )
+})
+
+test_that("censored_logrank_test() handles a reference arm that isn't first", {
+  adtte3 <- simulate_adtte3()
+  res <- censored_logrank_test(
+    adtte3,
+    AVAL,
+    CNSR == 0,
+    TRT01P,
+    reference_level = "Low dose"
+  )
+  fit_control <- survival::survdiff(
+    survival::Surv(AVAL, CNSR == 0) ~ TRT01P,
+    data = adtte3[adtte3$TRT01P %in% c("Control", "Low dose"), ]
+  )
+
+  expect_equal(res$results$tests$group, c("Control", "High dose"))
+  expect_equal(
+    res$results$tests$o_minus_e[1],
+    fit_control$obs[1] - fit_control$exp[1]
+  )
+  expect_equal(res$results$tests$p.value[1], fit_control$pvalue)
+})
+
 test_that("censored_logrank_test() returns a segue object", {
   adtte <- simulate_adtte()
   res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
