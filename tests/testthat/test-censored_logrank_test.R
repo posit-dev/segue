@@ -140,6 +140,37 @@ test_that("censored_logrank_test() compares against `reference_level`", {
   expect_equal(res_flipped$options$reference_level, "Experimental")
 })
 
+test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
+  adtte <- simulate_adtte()
+  res <- censored_logrank_test(
+    adtte,
+    AVAL,
+    CNSR == 0,
+    TRT01P,
+    weights = "peto_peto"
+  )
+  fit <- survival::survdiff(
+    survival::Surv(AVAL, CNSR == 0) ~ TRT01P,
+    data = adtte,
+    rho = 1
+  )
+
+  expect_equal(res$results$tests$o_minus_e, fit$obs[2] - fit$exp[2])
+  expect_equal(res$results$tests$variance, fit$var[2, 2])
+  expect_equal(res$results$tests$p.value, fit$pvalue)
+  expect_equal(res$options$weights, "peto_peto")
+  expect_equal(
+    res$code$r,
+    list(quote(
+      survival::survdiff(
+        Surv(AVAL, CNSR == 0) ~ TRT01P,
+        data = adtte,
+        rho = 1
+      )
+    ))
+  )
+})
+
 test_that("censored_logrank_test() returns a segue object", {
   adtte <- simulate_adtte()
   res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
@@ -149,6 +180,7 @@ test_that("censored_logrank_test() returns a segue object", {
     res$options,
     list(
       alternative = "two_sided",
+      weights = "log_rank",
       reference_level = "Control",
       strata = character()
     )
