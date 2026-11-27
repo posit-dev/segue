@@ -1,0 +1,451 @@
+"TRT01P","STRAT1","AVAL","CNSR"
+"Control","Asia",231,1
+"Low dose","North America",145,0
+"High dose","Europe",524,1
+"Control","Europe",292,1
+"Low dose","Asia",363,1
+"High dose","Europe",67,0
+"Control","Asia",45,0
+"Low dose","Asia",496,1
+"High dose","North America",136,0
+"Control","Asia",54,0
+"Low dose","North America",104,1
+"High dose","Europe",373,1
+"Control","Asia",227,0
+"Low dose","Asia",115,0
+"High dose","Asia",128,1
+"Control","North America",306,1
+"Low dose","Europe",109,1
+"High dose","Asia",112,0
+"Control","Europe",285,1
+"Low dose","Europe",306,1
+"High dose","Asia",115,1
+"Control","Asia",150,1
+"Low dose","North America",217,0
+"High dose","Asia",225,1
+"Control","Europe",207,1
+"Low dose","Europe",114,1
+"High dose","Europe",270,0
+"Control","North America",174,1
+"Low dose","North America",204,1
+"High dose","North America",111,0
+"Control","Europe",58,0
+"Low dose","Asia",97,1
+"High dose","North America",14,0
+"Control","Asia",193,0
+"Low dose","North America",400,1
+"High dose","North America",232,0
+"Control","Europe",112,0
+"Low dose","Europe",272,1
+"High dose","North America",10,0
+"Control","Europe",173,0
+"Low dose","Europe",108,1
+"High dose","Europe",456,1
+"Control","Asia",107,0
+"Low dose","Asia",493,1
+"High dose","Asia",158,0
+"Control","Asia",156,0
+"Low dose","Asia",22,0
+"High dose","North America",497,1
+"Control","Asia",506,1
+"Low dose","Europe",252,0
+"High dose","Europe",102,0
+"Control","North America",236,1
+"Low dose","North America",129,0
+"High dose","North America",119,1
+"Control","Asia",62,0
+"Low dose","North America",247,1
+"High dose","Asia",131,1
+"Control","Asia",39,0
+"Low dose","North America",204,1
+"High dose","Europe",149,0
+"Control","Asia",262,1
+"Low dose","North America",144,0
+"High dose","Asia",137,0
+"Control","North America",56,0
+"Low dose","Asia",285,1
+"High dose","Asia",121,0
+"Control","Asia",148,0
+"Low dose","Asia",506,1
+"High dose","Asia",209,0
+"Control","Europe",257,0
+"Low dose","Asia",4,0
+"High dose","Asia",66,0
+"Control","Asia",328,1
+"Low dose","Asia",33,0
+"High dose","Europe",106,1
+"Control","North America",155,0
+"Low dose","Asia",177,1
+"High dose","North America",4,0
+"Control","Europe",106,0
+"Low dose","Asia",118,0
+"High dose","Europe",19,0
+"Control","North America",284,0
+"Low dose","Asia",175,1
+"High dose","North America",169,0
+"Control","Asia",93,0
+"Low dose","North America",81,0
+"High dose","Asia",210,0
+"Control","North America",331,1
+"Low dose","Asia",133,0
+"High dose","Europe",219,0
+"Control","North America",479,1
+"Low dose","Europe",334,0
+"High dose","Asia",435,1
+"Control","Asia",112,0
+"Low dose","North America",223,0
+"High dose","North America",174,1
+"Control","Europe",105,0
+"Low dose","North America",423,0
+"High dose","Asia",182,0
+"Control","Europe",103,0
+"Low dose","Europe",202,0
+"High dose","North America",174,1
+"Control","Asia",162,0
+"Low dose","Europe",166,0
+"High dose","Europe",238,0
+"Control","North America",343,1
+"Low dose","Asia",498,0
+"High dose","North America",298,0
+"Control","Europe",300,0
+"Low dose","North America",204,0
+"High dose","Europe",187,0
+"Control","Asia",321,0
+"Low dose","North America",341,0
+"High dose","Asia",412,1
+"Control","North America",264,0
+"Low dose","Europe",87,0
+"High dose","Asia",98,0
+"Control","Asia",224,0
+"Low dose","North America",271,1
+"High dose","North America",28,0
+"Control","Europe",88,0
+"Low dose","Europe",192,1
+"High dose","North America",65,0
+"Control","Asia",537,1
+"Low dose","Asia",24,0
+"High dose","Europe",167,1
+"Control","North America",230,1
+"Low dose","Europe",1,0
+"High dose","North America",10,0
+"Control","Europe",95,0
+"Low dose","Europe",156,0
+"High dose","Europe",217,1
+"Control","North America",75,0
+"Low dose","Asia",468,1
+"High dose","North America",354,0
+"Control","Asia",353,0
+"Low dose","Asia",21,0
+"High dose","North America",313,0
+"Control","Europe",234,1
+"Low dose","North America",120,0
+"High dose","North America",176,0
+"Control","Europe",83,0
+"Low dose","North America",408,1
+"High dose","North America",177,0
+"Control","Asia",517,1
+"Low dose","Asia",101,0
+"High dose","Europe",517,1
+"Control","Asia",140,0
+"Low dose","North America",266,1
+"High dose","Europe",307,1
+"Control","Europe",101,0
+"Low dose","Asia",146,0
+"High dose","North America",15,0
+"Control","North America",219,1
+"Low dose","Europe",83,0
+"High dose","Europe",123,0
+"Control","Europe",453,1
+"Low dose","Asia",514,1
+"High dose","Asia",389,1
+"Control","Europe",153,1
+"Low dose","Europe",89,0
+"High dose","Asia",131,0
+"Control","Asia",73,0
+"Low dose","North America",462,1
+"High dose","North America",274,1
+"Control","Europe",475,1
+"Low dose","Europe",46,0
+"High dose","North America",49,0
+"Control","Asia",341,0
+"Low dose","North America",290,1
+"High dose","Europe",271,0
+"Control","North America",182,0
+"Low dose","North America",123,0
+"High dose","Asia",142,1
+"Control","Asia",37,0
+"Low dose","North America",430,1
+"High dose","Asia",107,1
+"Control","Europe",11,0
+"Low dose","Asia",392,1
+"High dose","North America",149,0
+"Control","Europe",393,1
+"Low dose","North America",329,1
+"High dose","Asia",328,1
+"Control","Asia",73,0
+"Low dose","North America",68,0
+"High dose","North America",278,1
+"Control","North America",108,1
+"Low dose","Europe",82,0
+"High dose","Asia",4,0
+"Control","Europe",297,1
+"Low dose","Europe",89,0
+"High dose","Asia",306,1
+"Control","Europe",407,1
+"Low dose","North America",235,1
+"High dose","Europe",97,0
+"Control","North America",34,0
+"Low dose","Asia",25,0
+"High dose","North America",233,1
+"Control","Europe",309,1
+"Low dose","North America",501,1
+"High dose","North America",393,1
+"Control","North America",478,1
+"Low dose","North America",52,0
+"High dose","Asia",93,0
+"Control","North America",246,1
+"Low dose","North America",368,1
+"High dose","North America",341,1
+"Control","North America",385,1
+"Low dose","Asia",100,1
+"High dose","Asia",170,1
+"Control","Europe",188,1
+"Low dose","Asia",331,1
+"High dose","North America",190,0
+"Control","Asia",252,0
+"Low dose","Asia",291,0
+"High dose","Asia",486,1
+"Control","North America",96,1
+"Low dose","North America",16,0
+"High dose","North America",202,1
+"Control","Europe",11,0
+"Low dose","Asia",352,0
+"High dose","Europe",535,1
+"Control","North America",221,0
+"Low dose","Europe",217,0
+"High dose","Europe",37,0
+"Control","North America",111,0
+"Low dose","Europe",177,0
+"High dose","Asia",127,0
+"Control","North America",330,1
+"Low dose","Asia",132,0
+"High dose","Europe",90,0
+"Control","North America",350,1
+"Low dose","North America",21,0
+"High dose","Asia",206,1
+"Control","Europe",92,0
+"Low dose","Asia",12,0
+"High dose","Asia",227,1
+"Control","North America",182,1
+"Low dose","Europe",137,1
+"High dose","Europe",433,1
+"Control","North America",116,0
+"Low dose","North America",96,1
+"High dose","North America",142,0
+"Control","Asia",398,1
+"Low dose","North America",23,0
+"High dose","Europe",61,0
+"Control","North America",159,1
+"Low dose","Europe",123,0
+"High dose","Europe",235,1
+"Control","North America",124,0
+"Low dose","Europe",152,1
+"High dose","Asia",238,0
+"Control","Asia",23,0
+"Low dose","Europe",54,0
+"High dose","North America",148,0
+"Control","North America",124,0
+"Low dose","Europe",330,0
+"High dose","North America",50,0
+"Control","Europe",104,0
+"Low dose","North America",36,0
+"High dose","Europe",465,1
+"Control","Europe",377,1
+"Low dose","Asia",216,1
+"High dose","North America",513,1
+"Control","Asia",57,0
+"Low dose","Asia",56,0
+"High dose","Europe",89,0
+"Control","Asia",176,0
+"Low dose","Asia",110,1
+"High dose","North America",272,0
+"Control","North America",371,1
+"Low dose","Europe",483,1
+"High dose","North America",314,0
+"Control","Asia",451,1
+"Low dose","Europe",158,1
+"High dose","Europe",464,1
+"Control","Asia",53,0
+"Low dose","Asia",359,1
+"High dose","Asia",214,1
+"Control","Asia",96,1
+"Low dose","North America",383,1
+"High dose","North America",285,1
+"Control","Asia",292,0
+"Low dose","North America",264,0
+"High dose","North America",67,0
+"Control","Asia",157,0
+"Low dose","North America",235,0
+"High dose","Asia",223,1
+"Control","Asia",19,0
+"Low dose","North America",264,1
+"High dose","Asia",262,1
+"Control","Europe",116,1
+"Low dose","North America",73,0
+"High dose","North America",66,0
+"Control","Asia",450,1
+"Low dose","Europe",116,1
+"High dose","North America",123,1
+"Control","North America",156,0
+"Low dose","Asia",182,0
+"High dose","North America",102,1
+"Control","North America",240,1
+"Low dose","North America",381,1
+"High dose","Europe",138,1
+"Control","Europe",304,1
+"Low dose","Europe",234,0
+"High dose","Europe",275,0
+"Control","Asia",4,0
+"Low dose","Asia",209,0
+"High dose","North America",125,1
+"Control","Europe",215,1
+"Low dose","North America",116,1
+"High dose","Europe",334,1
+"Control","North America",426,0
+"Low dose","Asia",238,1
+"High dose","Europe",177,1
+"Control","Asia",87,0
+"Low dose","Europe",103,0
+"High dose","Europe",101,1
+"Control","Europe",174,0
+"Low dose","Europe",135,0
+"High dose","Europe",20,0
+"Control","Asia",321,1
+"Low dose","Europe",64,0
+"High dose","Asia",340,1
+"Control","North America",103,0
+"Low dose","North America",94,1
+"High dose","North America",270,0
+"Control","Europe",288,0
+"Low dose","Europe",177,0
+"High dose","Asia",129,1
+"Control","Europe",381,1
+"Low dose","Asia",517,1
+"High dose","North America",229,1
+"Control","Europe",61,0
+"Low dose","Asia",276,0
+"High dose","North America",135,0
+"Control","Europe",146,0
+"Low dose","North America",41,0
+"High dose","Asia",439,1
+"Control","Europe",219,1
+"Low dose","Asia",183,0
+"High dose","North America",267,1
+"Control","Europe",177,0
+"Low dose","North America",277,0
+"High dose","Asia",149,1
+"Control","Asia",220,0
+"Low dose","North America",262,1
+"High dose","North America",18,0
+"Control","Europe",42,0
+"Low dose","Asia",210,0
+"High dose","Asia",70,0
+"Control","Asia",539,1
+"Low dose","Asia",229,0
+"High dose","North America",256,0
+"Control","Asia",147,0
+"Low dose","North America",502,1
+"High dose","Asia",369,0
+"Control","Europe",157,0
+"Low dose","North America",396,0
+"High dose","Asia",172,0
+"Control","Asia",16,0
+"Low dose","North America",5,0
+"High dose","Europe",198,1
+"Control","North America",38,0
+"Low dose","Europe",316,1
+"High dose","Asia",54,0
+"Control","North America",103,0
+"Low dose","Asia",204,1
+"High dose","Asia",232,1
+"Control","North America",17,0
+"Low dose","North America",226,0
+"High dose","North America",287,1
+"Control","Europe",194,1
+"Low dose","North America",354,0
+"High dose","Europe",180,1
+"Control","Europe",223,1
+"Low dose","North America",89,0
+"High dose","Asia",250,0
+"Control","North America",194,0
+"Low dose","North America",167,0
+"High dose","North America",254,0
+"Control","Asia",150,0
+"Low dose","Asia",494,1
+"High dose","Asia",141,0
+"Control","North America",229,1
+"Low dose","Europe",386,1
+"High dose","Europe",118,1
+"Control","Europe",265,1
+"Low dose","Europe",182,1
+"High dose","Europe",276,0
+"Control","North America",320,1
+"Low dose","Europe",442,1
+"High dose","Europe",503,1
+"Control","Europe",186,0
+"Low dose","Europe",92,0
+"High dose","Europe",123,1
+"Control","Asia",189,0
+"Low dose","Asia",146,1
+"High dose","Asia",96,1
+"Control","Asia",224,0
+"Low dose","Asia",93,0
+"High dose","North America",241,0
+"Control","Europe",51,0
+"Low dose","Asia",463,0
+"High dose","Asia",34,0
+"Control","North America",276,1
+"Low dose","Asia",160,0
+"High dose","Asia",93,0
+"Control","Asia",241,1
+"Low dose","North America",42,0
+"High dose","North America",380,1
+"Control","North America",29,0
+"Low dose","Europe",273,1
+"High dose","North America",253,1
+"Control","Asia",243,1
+"Low dose","Europe",204,0
+"High dose","North America",240,0
+"Control","North America",267,1
+"Low dose","Asia",54,0
+"High dose","Asia",317,1
+"Control","North America",2,0
+"Low dose","Asia",99,0
+"High dose","Asia",278,1
+"Control","Asia",362,0
+"Low dose","Asia",206,0
+"High dose","Europe",282,1
+"Control","Asia",142,0
+"Low dose","Europe",298,1
+"High dose","Europe",110,1
+"Control","Asia",437,0
+"Low dose","Europe",404,0
+"High dose","North America",245,1
+"Control","Europe",1,0
+"Low dose","Europe",389,1
+"High dose","Europe",526,1
+"Control","Europe",177,0
+"Low dose","Europe",327,1
+"High dose","Asia",104,1
+"Control","North America",304,1
+"Low dose","North America",67,0
+"High dose","Europe",42,0
+"Control","Europe",124,0
+"Low dose","Asia",98,0
+"High dose","North America",63,0
+"Control","North America",91,0
+"Low dose","Asia",126,0
+"High dose","Asia",231,0
+"Control","North America",93,0
+"Low dose","Asia",98,0
+"High dose","North America",134,1

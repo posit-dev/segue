@@ -1,0 +1,301 @@
+"USUBJID","TRT01P","STRAT1","STRAT2","AVAL","CNSR"
+"SIM-0001","Control","Asia","ECOG 1",28,2
+"SIM-0002","Experimental","Asia","ECOG 1",39,0
+"SIM-0003","Control","North America","ECOG 1",66,0
+"SIM-0004","Experimental","North America","ECOG 0",38,2
+"SIM-0005","Control","Europe","ECOG 0",21,0
+"SIM-0006","Experimental","Europe","ECOG 0",316,2
+"SIM-0007","Control","Europe","ECOG 1",53,0
+"SIM-0008","Experimental","North America","ECOG 1",96,0
+"SIM-0009","Control","Asia","ECOG 1",61,0
+"SIM-0010","Experimental","Asia","ECOG 1",66,2
+"SIM-0011","Control","North America","ECOG 0",51,0
+"SIM-0012","Experimental","Asia","ECOG 0",94,0
+"SIM-0013","Control","North America","ECOG 0",222,0
+"SIM-0014","Experimental","Asia","ECOG 0",173,0
+"SIM-0015","Control","Europe","ECOG 1",19,0
+"SIM-0016","Experimental","North America","ECOG 1",418,1
+"SIM-0017","Control","Asia","ECOG 1",428,1
+"SIM-0018","Experimental","Asia","ECOG 1",355,1
+"SIM-0019","Control","Europe","ECOG 0",384,1
+"SIM-0020","Experimental","North America","ECOG 0",243,0
+"SIM-0021","Control","Asia","ECOG 1",47,0
+"SIM-0022","Experimental","Europe","ECOG 0",276,1
+"SIM-0023","Control","Asia","ECOG 1",135,0
+"SIM-0024","Experimental","Asia","ECOG 0",31,0
+"SIM-0025","Control","Europe","ECOG 1",226,0
+"SIM-0026","Experimental","Europe","ECOG 1",132,2
+"SIM-0027","Control","Europe","ECOG 0",129,1
+"SIM-0028","Experimental","North America","ECOG 1",231,0
+"SIM-0029","Control","Asia","ECOG 0",199,1
+"SIM-0030","Experimental","Europe","ECOG 1",275,0
+"SIM-0031","Control","Europe","ECOG 1",55,0
+"SIM-0032","Experimental","North America","ECOG 0",230,2
+"SIM-0033","Control","Asia","ECOG 1",84,0
+"SIM-0034","Experimental","Europe","ECOG 0",54,0
+"SIM-0035","Control","North America","ECOG 0",153,0
+"SIM-0036","Experimental","Asia","ECOG 0",217,0
+"SIM-0037","Control","Asia","ECOG 0",85,0
+"SIM-0038","Experimental","Asia","ECOG 0",177,2
+"SIM-0039","Control","Asia","ECOG 0",140,1
+"SIM-0040","Experimental","Europe","ECOG 0",181,0
+"SIM-0041","Control","Europe","ECOG 1",166,0
+"SIM-0042","Experimental","Europe","ECOG 0",452,1
+"SIM-0043","Control","Asia","ECOG 1",164,1
+"SIM-0044","Experimental","North America","ECOG 1",417,1
+"SIM-0045","Control","Asia","ECOG 0",235,1
+"SIM-0046","Experimental","Asia","ECOG 0",271,1
+"SIM-0047","Control","Europe","ECOG 1",222,1
+"SIM-0048","Experimental","Europe","ECOG 1",259,1
+"SIM-0049","Control","North America","ECOG 0",105,1
+"SIM-0050","Experimental","Asia","ECOG 1",344,1
+"SIM-0051","Control","Europe","ECOG 0",297,0
+"SIM-0052","Experimental","Europe","ECOG 1",229,2
+"SIM-0053","Control","North America","ECOG 1",122,1
+"SIM-0054","Experimental","Europe","ECOG 0",136,0
+"SIM-0055","Control","Europe","ECOG 1",6,0
+"SIM-0056","Experimental","Europe","ECOG 1",244,0
+"SIM-0057","Control","North America","ECOG 1",163,0
+"SIM-0058","Experimental","North America","ECOG 1",64,0
+"SIM-0059","Control","Europe","ECOG 1",2,0
+"SIM-0060","Experimental","North America","ECOG 1",121,2
+"SIM-0061","Control","Asia","ECOG 0",133,0
+"SIM-0062","Experimental","North America","ECOG 0",15,0
+"SIM-0063","Control","North America","ECOG 1",225,0
+"SIM-0064","Experimental","North America","ECOG 1",294,1
+"SIM-0065","Control","Asia","ECOG 1",145,2
+"SIM-0066","Experimental","Europe","ECOG 1",2,0
+"SIM-0067","Control","Asia","ECOG 0",20,2
+"SIM-0068","Experimental","Europe","ECOG 1",6,0
+"SIM-0069","Control","Asia","ECOG 1",159,1
+"SIM-0070","Experimental","North America","ECOG 0",512,1
+"SIM-0071","Control","North America","ECOG 1",6,0
+"SIM-0072","Experimental","Europe","ECOG 0",469,1
+"SIM-0073","Control","North America","ECOG 1",125,0
+"SIM-0074","Experimental","Asia","ECOG 1",95,2
+"SIM-0075","Control","North America","ECOG 0",187,1
+"SIM-0076","Experimental","North America","ECOG 1",443,1
+"SIM-0077","Control","Europe","ECOG 1",200,0
+"SIM-0078","Experimental","Asia","ECOG 0",303,0
+"SIM-0079","Control","Europe","ECOG 0",54,0
+"SIM-0080","Experimental","Asia","ECOG 0",236,1
+"SIM-0081","Control","North America","ECOG 0",280,0
+"SIM-0082","Experimental","Europe","ECOG 1",185,1
+"SIM-0083","Control","Asia","ECOG 0",103,1
+"SIM-0084","Experimental","Europe","ECOG 0",40,0
+"SIM-0085","Control","North America","ECOG 1",89,0
+"SIM-0086","Experimental","Europe","ECOG 1",193,0
+"SIM-0087","Control","Asia","ECOG 0",418,0
+"SIM-0088","Experimental","North America","ECOG 0",134,0
+"SIM-0089","Control","North America","ECOG 1",223,0
+"SIM-0090","Experimental","Asia","ECOG 1",265,1
+"SIM-0091","Control","Asia","ECOG 1",152,0
+"SIM-0092","Experimental","Asia","ECOG 0",70,0
+"SIM-0093","Control","North America","ECOG 0",69,0
+"SIM-0094","Experimental","Europe","ECOG 0",101,1
+"SIM-0095","Control","Asia","ECOG 0",271,1
+"SIM-0096","Experimental","Asia","ECOG 1",207,1
+"SIM-0097","Control","North America","ECOG 1",109,0
+"SIM-0098","Experimental","Asia","ECOG 0",15,2
+"SIM-0099","Control","Asia","ECOG 0",255,0
+"SIM-0100","Experimental","Asia","ECOG 0",26,2
+"SIM-0101","Control","Europe","ECOG 0",83,2
+"SIM-0102","Experimental","Asia","ECOG 1",45,0
+"SIM-0103","Control","Europe","ECOG 1",40,0
+"SIM-0104","Experimental","North America","ECOG 0",199,1
+"SIM-0105","Control","Europe","ECOG 1",146,0
+"SIM-0106","Experimental","Europe","ECOG 1",163,1
+"SIM-0107","Control","Europe","ECOG 0",2,0
+"SIM-0108","Experimental","North America","ECOG 0",259,0
+"SIM-0109","Control","Europe","ECOG 0",69,0
+"SIM-0110","Experimental","North America","ECOG 1",23,2
+"SIM-0111","Control","North America","ECOG 0",68,0
+"SIM-0112","Experimental","Europe","ECOG 1",7,0
+"SIM-0113","Control","Europe","ECOG 0",127,0
+"SIM-0114","Experimental","North America","ECOG 0",193,0
+"SIM-0115","Control","Europe","ECOG 1",132,1
+"SIM-0116","Experimental","Asia","ECOG 1",47,0
+"SIM-0117","Control","North America","ECOG 1",286,1
+"SIM-0118","Experimental","Asia","ECOG 0",136,1
+"SIM-0119","Control","North America","ECOG 0",274,1
+"SIM-0120","Experimental","Asia","ECOG 1",135,1
+"SIM-0121","Control","Asia","ECOG 1",190,1
+"SIM-0122","Experimental","Europe","ECOG 0",262,1
+"SIM-0123","Control","North America","ECOG 0",13,0
+"SIM-0124","Experimental","Asia","ECOG 1",80,0
+"SIM-0125","Control","Europe","ECOG 1",47,0
+"SIM-0126","Experimental","Europe","ECOG 0",143,1
+"SIM-0127","Control","North America","ECOG 0",143,1
+"SIM-0128","Experimental","North America","ECOG 1",18,0
+"SIM-0129","Control","Europe","ECOG 0",407,1
+"SIM-0130","Experimental","Europe","ECOG 0",92,0
+"SIM-0131","Control","Europe","ECOG 0",128,0
+"SIM-0132","Experimental","Asia","ECOG 1",164,1
+"SIM-0133","Control","Europe","ECOG 0",394,1
+"SIM-0134","Experimental","Asia","ECOG 0",267,0
+"SIM-0135","Control","Europe","ECOG 1",35,0
+"SIM-0136","Experimental","Asia","ECOG 1",37,0
+"SIM-0137","Control","North America","ECOG 1",7,0
+"SIM-0138","Experimental","North America","ECOG 1",143,1
+"SIM-0139","Control","Europe","ECOG 1",12,0
+"SIM-0140","Experimental","Europe","ECOG 0",236,1
+"SIM-0141","Control","Europe","ECOG 1",226,0
+"SIM-0142","Experimental","Asia","ECOG 1",24,0
+"SIM-0143","Control","Asia","ECOG 0",37,0
+"SIM-0144","Experimental","Asia","ECOG 1",178,0
+"SIM-0145","Control","Asia","ECOG 1",51,0
+"SIM-0146","Experimental","North America","ECOG 1",223,0
+"SIM-0147","Control","Asia","ECOG 0",53,2
+"SIM-0148","Experimental","Europe","ECOG 0",176,1
+"SIM-0149","Control","North America","ECOG 1",135,1
+"SIM-0150","Experimental","Europe","ECOG 0",218,1
+"SIM-0151","Control","Asia","ECOG 1",45,0
+"SIM-0152","Experimental","North America","ECOG 1",160,0
+"SIM-0153","Control","North America","ECOG 1",35,0
+"SIM-0154","Experimental","Asia","ECOG 1",68,0
+"SIM-0155","Control","Asia","ECOG 1",389,0
+"SIM-0156","Experimental","Asia","ECOG 0",219,1
+"SIM-0157","Control","Europe","ECOG 0",41,0
+"SIM-0158","Experimental","Europe","ECOG 0",66,0
+"SIM-0159","Control","Asia","ECOG 1",252,0
+"SIM-0160","Experimental","North America","ECOG 0",256,1
+"SIM-0161","Control","Europe","ECOG 1",57,2
+"SIM-0162","Experimental","Asia","ECOG 0",56,0
+"SIM-0163","Control","Asia","ECOG 0",220,0
+"SIM-0164","Experimental","Asia","ECOG 1",102,0
+"SIM-0165","Control","North America","ECOG 1",136,0
+"SIM-0166","Experimental","North America","ECOG 1",113,1
+"SIM-0167","Control","Europe","ECOG 1",237,1
+"SIM-0168","Experimental","North America","ECOG 1",112,0
+"SIM-0169","Control","Europe","ECOG 0",341,1
+"SIM-0170","Experimental","Europe","ECOG 0",183,1
+"SIM-0171","Control","Asia","ECOG 1",70,0
+"SIM-0172","Experimental","Asia","ECOG 0",110,0
+"SIM-0173","Control","Asia","ECOG 0",49,0
+"SIM-0174","Experimental","Europe","ECOG 0",64,0
+"SIM-0175","Control","Europe","ECOG 1",114,1
+"SIM-0176","Experimental","North America","ECOG 0",134,2
+"SIM-0177","Control","Asia","ECOG 0",335,0
+"SIM-0178","Experimental","North America","ECOG 0",279,0
+"SIM-0179","Control","Europe","ECOG 0",133,1
+"SIM-0180","Experimental","North America","ECOG 1",188,0
+"SIM-0181","Control","North America","ECOG 0",494,1
+"SIM-0182","Experimental","Europe","ECOG 0",305,1
+"SIM-0183","Control","Asia","ECOG 0",359,1
+"SIM-0184","Experimental","Europe","ECOG 0",230,1
+"SIM-0185","Control","Europe","ECOG 1",16,0
+"SIM-0186","Experimental","Asia","ECOG 0",256,1
+"SIM-0187","Control","Europe","ECOG 1",15,0
+"SIM-0188","Experimental","Europe","ECOG 0",435,1
+"SIM-0189","Control","North America","ECOG 1",33,2
+"SIM-0190","Experimental","North America","ECOG 0",411,0
+"SIM-0191","Control","North America","ECOG 0",101,1
+"SIM-0192","Experimental","Asia","ECOG 1",85,0
+"SIM-0193","Control","Europe","ECOG 0",93,0
+"SIM-0194","Experimental","Asia","ECOG 0",432,1
+"SIM-0195","Control","North America","ECOG 1",76,0
+"SIM-0196","Experimental","North America","ECOG 0",3,0
+"SIM-0197","Control","Asia","ECOG 1",155,0
+"SIM-0198","Experimental","Europe","ECOG 0",467,1
+"SIM-0199","Control","North America","ECOG 0",250,1
+"SIM-0200","Experimental","Asia","ECOG 0",348,0
+"SIM-0201","Control","Europe","ECOG 0",46,2
+"SIM-0202","Experimental","Asia","ECOG 1",296,0
+"SIM-0203","Control","Asia","ECOG 1",147,0
+"SIM-0204","Experimental","Asia","ECOG 1",229,0
+"SIM-0205","Control","North America","ECOG 0",96,0
+"SIM-0206","Experimental","Asia","ECOG 0",35,0
+"SIM-0207","Control","Europe","ECOG 0",387,1
+"SIM-0208","Experimental","Europe","ECOG 0",63,0
+"SIM-0209","Control","Asia","ECOG 1",189,1
+"SIM-0210","Experimental","Europe","ECOG 1",329,1
+"SIM-0211","Control","North America","ECOG 0",22,2
+"SIM-0212","Experimental","Asia","ECOG 1",48,0
+"SIM-0213","Control","North America","ECOG 0",200,1
+"SIM-0214","Experimental","Asia","ECOG 1",106,0
+"SIM-0215","Control","Asia","ECOG 0",214,1
+"SIM-0216","Experimental","Europe","ECOG 0",340,1
+"SIM-0217","Control","Europe","ECOG 0",204,1
+"SIM-0218","Experimental","Asia","ECOG 0",49,0
+"SIM-0219","Control","North America","ECOG 1",198,1
+"SIM-0220","Experimental","Europe","ECOG 0",12,0
+"SIM-0221","Control","Europe","ECOG 1",253,1
+"SIM-0222","Experimental","Europe","ECOG 1",150,0
+"SIM-0223","Control","North America","ECOG 1",106,0
+"SIM-0224","Experimental","North America","ECOG 0",118,1
+"SIM-0225","Control","Asia","ECOG 0",128,1
+"SIM-0226","Experimental","North America","ECOG 0",50,0
+"SIM-0227","Control","North America","ECOG 1",63,0
+"SIM-0228","Experimental","North America","ECOG 1",120,1
+"SIM-0229","Control","Europe","ECOG 0",9,0
+"SIM-0230","Experimental","Asia","ECOG 0",385,1
+"SIM-0231","Control","Europe","ECOG 0",509,1
+"SIM-0232","Experimental","Asia","ECOG 1",88,0
+"SIM-0233","Control","North America","ECOG 1",266,0
+"SIM-0234","Experimental","North America","ECOG 0",360,1
+"SIM-0235","Control","Asia","ECOG 1",96,0
+"SIM-0236","Experimental","Europe","ECOG 0",220,1
+"SIM-0237","Control","Europe","ECOG 1",239,1
+"SIM-0238","Experimental","Europe","ECOG 1",416,1
+"SIM-0239","Control","North America","ECOG 1",17,0
+"SIM-0240","Experimental","North America","ECOG 0",50,0
+"SIM-0241","Control","North America","ECOG 0",7,0
+"SIM-0242","Experimental","Asia","ECOG 0",317,1
+"SIM-0243","Control","Asia","ECOG 0",158,1
+"SIM-0244","Experimental","Europe","ECOG 1",25,0
+"SIM-0245","Control","Asia","ECOG 1",132,1
+"SIM-0246","Experimental","Europe","ECOG 1",84,0
+"SIM-0247","Control","Europe","ECOG 0",59,2
+"SIM-0248","Experimental","North America","ECOG 0",17,2
+"SIM-0249","Control","Asia","ECOG 0",262,1
+"SIM-0250","Experimental","Asia","ECOG 1",322,1
+"SIM-0251","Control","Asia","ECOG 1",29,0
+"SIM-0252","Experimental","North America","ECOG 0",165,0
+"SIM-0253","Control","North America","ECOG 0",11,0
+"SIM-0254","Experimental","Asia","ECOG 1",201,0
+"SIM-0255","Control","Europe","ECOG 1",1,0
+"SIM-0256","Experimental","Europe","ECOG 1",18,0
+"SIM-0257","Control","Europe","ECOG 1",13,0
+"SIM-0258","Experimental","Asia","ECOG 1",363,0
+"SIM-0259","Control","Europe","ECOG 1",62,0
+"SIM-0260","Experimental","Europe","ECOG 0",439,1
+"SIM-0261","Control","Europe","ECOG 0",57,0
+"SIM-0262","Experimental","Europe","ECOG 1",305,1
+"SIM-0263","Control","Asia","ECOG 0",27,2
+"SIM-0264","Experimental","Europe","ECOG 0",13,0
+"SIM-0265","Control","North America","ECOG 1",21,0
+"SIM-0266","Experimental","North America","ECOG 0",171,0
+"SIM-0267","Control","Asia","ECOG 0",25,0
+"SIM-0268","Experimental","Europe","ECOG 0",127,1
+"SIM-0269","Control","Asia","ECOG 0",114,0
+"SIM-0270","Experimental","North America","ECOG 0",114,1
+"SIM-0271","Control","Asia","ECOG 1",304,1
+"SIM-0272","Experimental","Europe","ECOG 1",278,1
+"SIM-0273","Control","North America","ECOG 0",527,1
+"SIM-0274","Experimental","North America","ECOG 1",138,1
+"SIM-0275","Control","North America","ECOG 0",495,0
+"SIM-0276","Experimental","Europe","ECOG 1",226,2
+"SIM-0277","Control","Asia","ECOG 0",26,0
+"SIM-0278","Experimental","North America","ECOG 0",395,1
+"SIM-0279","Control","Asia","ECOG 1",88,0
+"SIM-0280","Experimental","Asia","ECOG 0",433,1
+"SIM-0281","Control","Asia","ECOG 1",54,0
+"SIM-0282","Experimental","Europe","ECOG 0",86,0
+"SIM-0283","Control","Europe","ECOG 1",156,0
+"SIM-0284","Experimental","Asia","ECOG 0",148,0
+"SIM-0285","Control","North America","ECOG 0",42,0
+"SIM-0286","Experimental","Asia","ECOG 1",229,2
+"SIM-0287","Control","Asia","ECOG 0",193,0
+"SIM-0288","Experimental","Europe","ECOG 0",1,0
+"SIM-0289","Control","Europe","ECOG 0",5,2
+"SIM-0290","Experimental","North America","ECOG 1",174,1
+"SIM-0291","Control","Asia","ECOG 0",420,1
+"SIM-0292","Experimental","Europe","ECOG 1",58,0
+"SIM-0293","Control","North America","ECOG 0",168,0
+"SIM-0294","Experimental","North America","ECOG 0",234,0
+"SIM-0295","Control","Europe","ECOG 1",57,0
+"SIM-0296","Experimental","North America","ECOG 0",17,0
+"SIM-0297","Control","North America","ECOG 1",207,1
+"SIM-0298","Experimental","North America","ECOG 0",178,1
+"SIM-0299","Control","North America","ECOG 0",45,0
+"SIM-0300","Experimental","North America","ECOG 0",155,0
