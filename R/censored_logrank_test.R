@@ -54,49 +54,52 @@ censored_logrank_test <- function(
   alternative = c("two_sided", "lesser", "greater"),
   weights = c("log_rank", "peto_peto")
 ) {
-  # Capture the expression before `data` is evaluated.
+  # Capture the expressions before the arguments are evaluated.
   data_expr <- rlang::enexpr(data)
+  time_quo <- rlang::enquo(time)
+  event_quo <- rlang::enquo(event)
+  group_quo <- rlang::enquo(group)
+  strata_quo <- rlang::enquo(strata)
+
   rlang::check_dots_empty()
-  if (!is.data.frame(data)) {
-    rlang::stop_input_type(data, "a data frame")
-  }
+  rlang::check_data_frame(data)
   alternative <- rlang::arg_match(alternative)
   weights <- rlang::arg_match(weights)
   rho <- switch(weights, log_rank = 0, peto_peto = 1)
-  time <- rlang::enquo(time)
-  event <- rlang::enquo(event)
-  group <- rlang::enquo(group)
 
-  time_vec <- rlang::eval_tidy(time, data)
-  check_time(time_vec, nrow(data))
-  event_vec <- rlang::eval_tidy(event, data)
-  check_event(event_vec, nrow(data))
-  group_vec <- rlang::eval_tidy(group, data)
-  check_group(group_vec, nrow(data))
-  strata <- names(tidyselect::eval_select(rlang::enquo(strata), data))
+  time <- rlang::eval_tidy(time_quo, data)
+  check_time(time)
+  check_one_per_row(time, nrow(data))
+  event <- rlang::eval_tidy(event_quo, data)
+  check_event(event)
+  check_one_per_row(event, nrow(data))
+  group <- rlang::eval_tidy(group_quo, data)
+  check_group(group)
+  check_one_per_row(group, nrow(data))
+  strata <- names(tidyselect::eval_select(strata_quo, data))
 
   # `survdiff()` drops incomplete rows itself. Drop them here too, for the
   # counts and the levels of `group`.
-  complete <- !is.na(time_vec) &
-    !is.na(event_vec) &
-    !is.na(group_vec) &
+  complete <- !is.na(time) &
+    !is.na(event) &
+    !is.na(group) &
     stats::complete.cases(data[strata])
-  time_vec <- time_vec[complete]
-  event_vec <- event_vec[complete]
-  group_vec <- factor(group_vec[complete])
-  if (nlevels(group_vec) < 2) {
+  time <- time[complete]
+  event <- event[complete]
+  group <- factor(group[complete])
+  if (nlevels(group) < 2) {
     cli::cli_abort(
       "{.arg group} must have at least two groups with complete data, not
-       {nlevels(group_vec)}."
+       {nlevels(group)}."
     )
   }
-  reference_level <- check_level(reference_level, group_vec)
+  reference_level <- check_level(reference_level, group)
 
   # ----------------------------------------------------------------------------
   # The R code shows the data by its expression, e.g. `data = adtte`. To avoid
   # evaluating that expression twice, the evaluated call uses the data itself.
 
-  rhs <- rlang::quo_get_expr(group)
+  rhs <- rlang::quo_get_expr(group_quo)
   if (length(strata) > 0) {
     rhs <- rlang::call2(
       "+",
@@ -108,13 +111,13 @@ censored_logrank_test <- function(
     "~",
     rlang::call2(
       "Surv",
-      rlang::quo_get_expr(time),
-      rlang::quo_get_expr(event)
+      rlang::quo_get_expr(time_quo),
+      rlang::quo_get_expr(event_quo)
     ),
     rhs
   )
   formula_env <- rlang::env(
-    rlang::quo_get_env(time),
+    rlang::quo_get_env(time_quo),
     Surv = survival::Surv,
     strata = survival::strata
   )
@@ -122,7 +125,7 @@ censored_logrank_test <- function(
 
   # Each arm is compared against the reference arm. With more than two arms,
   # each comparison uses only the rows of those two arms.
-  arms <- setdiff(levels(group_vec), reference_level)
+  arms <- setdiff(levels(group), reference_level)
 
   compare_arm <- function(arm) {
     code_r <- rlang::call2(
@@ -134,7 +137,7 @@ censored_logrank_test <- function(
     if (length(arms) > 1) {
       code_r$subset <- rlang::call2(
         "%in%",
-        rlang::quo_get_expr(group),
+        rlang::quo_get_expr(group_quo),
         rlang::call2("c", reference_level, arm)
       )
     }
@@ -148,7 +151,7 @@ censored_logrank_test <- function(
 
     # `survdiff()` drops the other arms and keeps the order of the levels.
     # With strata, `obs` and `exp` have one column per stratum.
-    k <- match(arm, intersect(levels(group_vec), c(reference_level, arm)))
+    k <- match(arm, intersect(levels(group), c(reference_level, arm)))
     row <- tibble::tibble(
       group = arm,
       reference_level = reference_level,
@@ -181,8 +184,8 @@ censored_logrank_test <- function(
     ),
     data_characteristics = list(
       missing = sum(!complete),
-      total = length(time_vec),
-      events = vapply(split(event_vec, group_vec), sum, integer(1))
+      total = length(time),
+      events = vapply(split(event, group), sum, integer(1))
     ),
     classes = "censored_logrank_test"
   )

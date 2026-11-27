@@ -20,7 +20,7 @@
       censored_logrank_test(adtte, AVAL - 1000, CNSR == 0, TRT01P)
     Condition
       Error in `censored_logrank_test()`:
-      ! `time` must not be negative.
+      ! `time` can't contain negative values.
 
 ---
 
