@@ -15,6 +15,12 @@
 #' @param strata <[`tidy-select`][tidyselect::language]> Columns that define
 #'   the strata, e.g. `c(STRAT1, STRAT2)`. The default `NULL` gives an
 #'   unstratified test.
+#' @param reference_level A single string: the level of `group` that the other
+#'   arm is compared against. The default `NULL` uses the first level.
+#' @param alternative The alternative hypothesis, one of:
+#'   - `"two_sided"`: the hazards differ.
+#'   - `"lesser"`: the arm has a lower hazard than the reference arm.
+#'   - `"greater"`: the arm has a higher hazard than the reference arm.
 #'
 #' @return An object with classes `"censored_logrank_test"` and
 #'   `"segue_object"` with elements
@@ -31,9 +37,12 @@ censored_logrank_test <- function(
   event,
   group,
   ...,
-  strata = NULL
+  strata = NULL,
+  reference_level = NULL,
+  alternative = c("two_sided", "lesser", "greater")
 ) {
   rlang::check_dots_empty()
+  alternative <- rlang::arg_match(alternative)
   data_expr <- rlang::enexpr(data)
   time <- rlang::enquo(time)
   event <- rlang::enquo(event)
@@ -43,7 +52,7 @@ censored_logrank_test <- function(
   event_vec <- rlang::eval_tidy(event, data)
   group_vec <- factor(rlang::eval_tidy(group, data))
   strata <- names(tidyselect::eval_select(rlang::enquo(strata), data))
-  reference_level <- levels(group_vec)[1]
+  reference_level <- check_level(reference_level, group_vec)
 
   # ----------------------------------------------------------------------------
   # The R code shows the data by its expression, e.g. `data = adtte`. To avoid
@@ -91,7 +100,7 @@ censored_logrank_test <- function(
   # ----------------------------------------------------------------------------
 
   # With strata, `obs` and `exp` have one column per stratum.
-  k <- 2
+  k <- which(levels(group_vec) != reference_level)
   o_minus_e <- rowSums(as.matrix(fit$obs - fit$exp))[k]
   variance <- fit$var[k, k]
   statistic <- o_minus_e / sqrt(variance)
@@ -102,13 +111,22 @@ censored_logrank_test <- function(
     o_minus_e = o_minus_e,
     variance = variance,
     statistic = statistic,
-    p.value = 2 * stats::pnorm(-abs(statistic))
+    p.value = switch(
+      alternative,
+      two_sided = 2 * stats::pnorm(-abs(statistic)),
+      lesser = stats::pnorm(statistic),
+      greater = stats::pnorm(statistic, lower.tail = FALSE)
+    )
   )
 
   new_segue(
     code = list(r = list(code_r), sas = list()),
     results = list(tests = tests, fits = list(fit)),
-    options = list(reference_level = reference_level, strata = strata),
+    options = list(
+      alternative = alternative,
+      reference_level = reference_level,
+      strata = strata
+    ),
     data_characteristics = list(
       total = length(time_vec),
       events = vapply(split(event_vec, group_vec), sum, integer(1))

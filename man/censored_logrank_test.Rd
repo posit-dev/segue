@@ -4,7 +4,16 @@
 \alias{censored_logrank_test}
 \title{Log-Rank Test for Censored Outcomes}
 \usage{
-censored_logrank_test(data, time, event, group, ..., strata = NULL)
+censored_logrank_test(
+  data,
+  time,
+  event,
+  group,
+  ...,
+  strata = NULL,
+  reference_level = NULL,
+  alternative = c("two_sided", "lesser", "greater")
+)
 }
 \arguments{
 \item{data}{A data frame.}
@@ -24,6 +33,16 @@ group, e.g. \code{TRT01P}.}
 \item{strata}{<\code{\link[tidyselect:language]{tidy-select}}> Columns that define
 the strata, e.g. \code{c(STRAT1, STRAT2)}. The default \code{NULL} gives an
 unstratified test.}
+
+\item{reference_level}{A single string: the level of \code{group} that the other
+arm is compared against. The default \code{NULL} uses the first level.}
+
+\item{alternative}{The alternative hypothesis, one of:
+\itemize{
+\item \code{"two_sided"}: the hazards differ.
+\item \code{"lesser"}: the arm has a lower hazard than the reference arm.
+\item \code{"greater"}: the arm has a higher hazard than the reference arm.
+}}
 }
 \value{
 An object with classes \code{"censored_logrank_test"} and
