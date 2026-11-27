@@ -12,7 +12,8 @@ censored_logrank_test(
   ...,
   strata = NULL,
   reference_level = NULL,
-  alternative = c("two_sided", "lesser", "greater")
+  alternative = c("two_sided", "lesser", "greater"),
+  weights = c("log_rank", "peto_peto")
 )
 }
 \arguments{
@@ -42,6 +43,16 @@ arm is compared against. The default \code{NULL} uses the first level.}
 \item \code{"two_sided"}: the hazards differ.
 \item \code{"lesser"}: the arm has a lower hazard than the reference arm.
 \item \code{"greater"}: the arm has a higher hazard than the reference arm.
+}}
+
+\item{weights}{The weights for the event times, one of:
+\itemize{
+\item \code{"log_rank"}: equal weights, the standard log-rank test
+(\code{survdiff(rho = 0)}).
+\item \code{"peto_peto"}: weights by the Kaplan-Meier estimate of survival, which
+emphasizes early differences (\code{survdiff(rho = 1)}). This is the
+Fleming-Harrington G(1, 0) test, i.e. SAS \code{TEST=FLEMING(1,0)} in
+\verb{PROC LIFETEST}, \emph{not} SAS \code{TEST=PETO}.
 }}
 }
 \value{

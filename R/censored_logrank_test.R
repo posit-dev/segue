@@ -21,6 +21,13 @@
 #'   - `"two_sided"`: the hazards differ.
 #'   - `"lesser"`: the arm has a lower hazard than the reference arm.
 #'   - `"greater"`: the arm has a higher hazard than the reference arm.
+#' @param weights The weights for the event times, one of:
+#'   - `"log_rank"`: equal weights, the standard log-rank test
+#'     (`survdiff(rho = 0)`).
+#'   - `"peto_peto"`: weights by the Kaplan-Meier estimate of survival, which
+#'     emphasizes early differences (`survdiff(rho = 1)`). This is the
+#'     Fleming-Harrington G(1, 0) test, i.e. SAS `TEST=FLEMING(1,0)` in
+#'     `PROC LIFETEST`, *not* SAS `TEST=PETO`.
 #'
 #' @return An object with classes `"censored_logrank_test"` and
 #'   `"segue_object"` with elements
@@ -39,10 +46,13 @@ censored_logrank_test <- function(
   ...,
   strata = NULL,
   reference_level = NULL,
-  alternative = c("two_sided", "lesser", "greater")
+  alternative = c("two_sided", "lesser", "greater"),
+  weights = c("log_rank", "peto_peto")
 ) {
   rlang::check_dots_empty()
   alternative <- rlang::arg_match(alternative)
+  weights <- rlang::arg_match(weights)
+  rho <- switch(weights, log_rank = 0, peto_peto = 1)
   data_expr <- rlang::enexpr(data)
   time <- rlang::enquo(time)
   event <- rlang::enquo(event)
@@ -80,7 +90,7 @@ censored_logrank_test <- function(
     .ns = "survival",
     formula_expr,
     data = data_expr,
-    rho = 0
+    rho = rho
   )
 
   formula_env <- rlang::env(
@@ -93,7 +103,7 @@ censored_logrank_test <- function(
     .ns = "survival",
     eval(formula_expr, formula_env),
     data = data,
-    rho = 0
+    rho = rho
   ))
   fit$call <- code_r
 
@@ -124,6 +134,7 @@ censored_logrank_test <- function(
     results = list(tests = tests, fits = list(fit)),
     options = list(
       alternative = alternative,
+      weights = weights,
       reference_level = reference_level,
       strata = strata
     ),
