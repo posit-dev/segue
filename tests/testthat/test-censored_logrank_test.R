@@ -86,6 +86,60 @@ test_that("censored_logrank_test() selects strata with tidyselect", {
   expect_equal(res_helper$options$strata, c("STRAT1", "STRAT2"))
 })
 
+test_that("censored_logrank_test() computes one-sided p-values from z", {
+  adtte <- simulate_adtte()
+  two_sided <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
+  lesser <- censored_logrank_test(
+    adtte,
+    AVAL,
+    CNSR == 0,
+    TRT01P,
+    alternative = "lesser"
+  )
+  greater <- censored_logrank_test(
+    adtte,
+    AVAL,
+    CNSR == 0,
+    TRT01P,
+    alternative = "greater"
+  )
+  z <- two_sided$results$tests$statistic
+
+  expect_identical(lesser$results$tests$statistic, z)
+  expect_identical(lesser$results$tests$p.value, stats::pnorm(z))
+  expect_identical(
+    greater$results$tests$p.value,
+    stats::pnorm(z, lower.tail = FALSE)
+  )
+  expect_equal(lesser$options$alternative, "lesser")
+  expect_equal(greater$options$alternative, "greater")
+})
+
+test_that("censored_logrank_test() compares against `reference_level`", {
+  adtte <- simulate_adtte()
+  res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
+  res_flipped <- censored_logrank_test(
+    adtte,
+    AVAL,
+    CNSR == 0,
+    TRT01P,
+    reference_level = "Experimental"
+  )
+
+  expect_equal(res_flipped$results$tests$group, "Control")
+  expect_equal(res_flipped$results$tests$reference_level, "Experimental")
+  expect_equal(
+    res_flipped$results$tests$o_minus_e,
+    -res$results$tests$o_minus_e
+  )
+  expect_equal(
+    res_flipped$results$tests$statistic,
+    -res$results$tests$statistic
+  )
+  expect_equal(res_flipped$results$tests$p.value, res$results$tests$p.value)
+  expect_equal(res_flipped$options$reference_level, "Experimental")
+})
+
 test_that("censored_logrank_test() returns a segue object", {
   adtte <- simulate_adtte()
   res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
@@ -93,7 +147,11 @@ test_that("censored_logrank_test() returns a segue object", {
   expect_s3_class(res$results$fits[[1]], "survdiff")
   expect_equal(
     res$options,
-    list(reference_level = "Control", strata = character())
+    list(
+      alternative = "two_sided",
+      reference_level = "Control",
+      strata = character()
+    )
   )
   expect_equal(res$data_characteristics$total, 300L)
   expect_equal(
