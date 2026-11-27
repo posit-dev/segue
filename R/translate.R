@@ -29,8 +29,11 @@ translate.segue_object <- function(x, ...) {
   rlang::check_dots_empty()
   cli::cli_rule("R Code template")
   if (length(x$code$r) > 0) {
-    for (cl in x$code$r) {
-      print(cl)
+    for (i in seq_along(x$code$r)) {
+      if (i > 1) {
+        cat("\n")
+      }
+      print(x$code$r[[i]])
     }
   } else {
     cli::cli_text("No known R equivalent")
