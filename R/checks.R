@@ -44,55 +44,79 @@ check_level <- function(
   lvl
 }
 
-check_one_per_row <- function(x, n, arg, call = rlang::caller_env()) {
-  if (length(x) != n) {
-    cli::cli_abort(
-      "{.arg {arg}} must have one value per row of {.arg data} ({n}),
-       not {length(x)}.",
-      call = call
-    )
+check_one_per_row <- function(
+  x,
+  n,
+  ...,
+  arg = rlang::caller_arg(x),
+  call = rlang::caller_env()
+) {
+  if (length(x) == n) {
+    return(invisible(NULL))
   }
-  invisible(NULL)
+  cli::cli_abort(
+    "{.arg {arg}} must have one value per row of {.arg data} ({n}),
+     not {length(x)}.",
+    ...,
+    call = call
+  )
 }
 
-check_time <- function(x, n, arg = "time", call = rlang::caller_env()) {
-  if (!is.numeric(x)) {
-    rlang::stop_input_type(x, "a numeric vector", arg = arg, call = call)
+check_time <- function(
+  x,
+  ...,
+  arg = rlang::caller_arg(x),
+  call = rlang::caller_env()
+) {
+  if (!missing(x) && is.numeric(x)) {
+    if (any(x < 0, na.rm = TRUE)) {
+      cli::cli_abort(
+        "{.arg {arg}} can't contain negative values.",
+        ...,
+        call = call
+      )
+    }
+    return(invisible(NULL))
   }
-  check_one_per_row(x, n, arg = arg, call = call)
-  if (any(x < 0, na.rm = TRUE)) {
-    cli::cli_abort("{.arg {arg}} must not be negative.", call = call)
-  }
-  invisible(NULL)
+  rlang::stop_input_type(x, "a numeric vector", ..., arg = arg, call = call)
 }
 
-check_event <- function(x, n, arg = "event", call = rlang::caller_env()) {
-  if (is.numeric(x)) {
+# Like `check_logical()`, with a hint for the common mistake of passing a
+# numeric censoring indicator such as `CNSR`.
+check_event <- function(
+  x,
+  ...,
+  arg = rlang::caller_arg(x),
+  call = rlang::caller_env()
+) {
+  if (!missing(x) && is.numeric(x)) {
     cli::cli_abort(
       c(
         "{.arg {arg}} must be a logical vector, not {.obj_type_friendly {x}}.",
         "i" = "Use an expression that is {.code TRUE} for events, such as
                {.code {arg} = CNSR == 0}."
       ),
+      ...,
       call = call
     )
   }
-  if (!is.logical(x)) {
-    rlang::stop_input_type(x, "a logical vector", arg = arg, call = call)
-  }
-  check_one_per_row(x, n, arg = arg, call = call)
-  invisible(NULL)
+  check_logical(x, ..., arg = arg, call = call)
 }
 
-check_group <- function(x, n, arg = "group", call = rlang::caller_env()) {
-  if (!is.factor(x) && !is.character(x)) {
-    rlang::stop_input_type(
-      x,
-      "a factor or a character vector",
-      arg = arg,
-      call = call
-    )
+check_group <- function(
+  x,
+  ...,
+  arg = rlang::caller_arg(x),
+  call = rlang::caller_env()
+) {
+  if (!missing(x) && (is.factor(x) || is.character(x))) {
+    return(invisible(NULL))
   }
-  check_one_per_row(x, n, arg = arg, call = call)
-  invisible(NULL)
+  rlang::stop_input_type(
+    x,
+    c("a factor", "a character vector"),
+    ...,
+    arg = arg,
+    call = call
+  )
 }
