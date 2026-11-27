@@ -4,7 +4,7 @@
 \alias{censored_logrank_test}
 \title{Log-Rank Test for Censored Outcomes}
 \usage{
-censored_logrank_test(data, time, event, group, ...)
+censored_logrank_test(data, time, event, group, ..., strata = NULL)
 }
 \arguments{
 \item{data}{A data frame.}
@@ -20,6 +20,10 @@ observations, e.g. \code{CNSR == 0}.}
 group, e.g. \code{TRT01P}.}
 
 \item{...}{Not currently used.}
+
+\item{strata}{<\code{\link[tidyselect:language]{tidy-select}}> Columns that define
+the strata, e.g. \code{c(STRAT1, STRAT2)}. The default \code{NULL} gives an
+unstratified test.}
 }
 \value{
 An object with classes \code{"censored_logrank_test"} and
