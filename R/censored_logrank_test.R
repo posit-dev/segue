@@ -107,46 +107,50 @@ censored_logrank_test <- function(
       rlang::call2("strata", !!!rlang::syms(strata))
     )
   }
-  formula_expr <- rlang::call2(
-    "~",
-    rlang::call2(
-      "Surv",
-      rlang::quo_get_expr(time_quo),
-      rlang::quo_get_expr(event_quo)
-    ),
-    rhs
+  lhs <- rlang::call2(
+    "Surv",
+    rlang::quo_get_expr(time_quo),
+    rlang::quo_get_expr(event_quo)
   )
+  formula_expr <- rlang::call2("~", lhs, rhs)
   formula_env <- rlang::env(
     rlang::quo_get_env(time_quo),
     Surv = survival::Surv,
     strata = survival::strata
   )
-  formula <- eval(formula_expr, formula_env)
+  formula <- rlang::new_formula(lhs, rhs, env = formula_env)
 
   # Each arm is compared against the reference arm. With more than two arms,
   # each comparison uses only the rows of those two arms.
   arms <- setdiff(levels(group), reference_level)
 
   compare_arm <- function(arm) {
+    subset <- NULL
+    if (length(arms) > 1) {
+      subset <- list(
+        subset = rlang::call2(
+          "%in%",
+          rlang::quo_get_expr(group_quo),
+          rlang::call2("c", reference_level, arm)
+        )
+      )
+    }
     code_r <- rlang::call2(
       "survdiff",
       .ns = "survival",
       formula_expr,
-      data = data_expr
+      data = data_expr,
+      !!!subset,
+      rho = rho
     )
-    if (length(arms) > 1) {
-      code_r$subset <- rlang::call2(
-        "%in%",
-        rlang::quo_get_expr(group_quo),
-        rlang::call2("c", reference_level, arm)
-      )
-    }
-    code_r$rho <- rho
-
-    to_eval <- code_r
-    to_eval[[2]] <- formula
-    to_eval$data <- data
-    fit <- rlang::eval_bare(to_eval)
+    fit <- rlang::eval_bare(rlang::call2(
+      "survdiff",
+      .ns = "survival",
+      formula,
+      data = data,
+      !!!subset,
+      rho = rho
+    ))
     fit$call <- code_r
 
     # `survdiff()` drops the other arms and keeps the order of the levels.
@@ -160,11 +164,11 @@ censored_logrank_test <- function(
     )
     list(fit = fit, code_r = code_r, row = row)
   }
-  comparisons <- lapply(arms, compare_arm)
+  comparisons <- purrr::map(arms, compare_arm)
 
   # ----------------------------------------------------------------------------
 
-  tests <- purrr::list_rbind(lapply(comparisons, `[[`, "row"))
+  tests <- purrr::list_rbind(purrr::map(comparisons, "row"))
   tests$statistic <- tests$o_minus_e / sqrt(tests$variance)
   tests$p.value <- switch(
     alternative,
@@ -174,8 +178,8 @@ censored_logrank_test <- function(
   )
 
   new_segue(
-    code = list(r = lapply(comparisons, `[[`, "code_r"), sas = list()),
-    results = list(tests = tests, fits = lapply(comparisons, `[[`, "fit")),
+    code = list(r = purrr::map(comparisons, "code_r"), sas = list()),
+    results = list(tests = tests, fits = purrr::map(comparisons, "fit")),
     options = list(
       alternative = alternative,
       weights = weights,
@@ -185,7 +189,7 @@ censored_logrank_test <- function(
     data_characteristics = list(
       missing = sum(!complete),
       total = length(time),
-      events = vapply(split(event, group), sum, integer(1))
+      events = purrr::map_int(split(event, group), sum)
     ),
     classes = "censored_logrank_test"
   )
