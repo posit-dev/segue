@@ -279,3 +279,98 @@ test_that("censored_logrank_test() returns a segue object", {
   expect_equal(res$results$fits[[1]]$call, res$code$r[[1]])
   expect_equal(tidy(res), res$results$tests)
 })
+
+test_that("censored_logrank_test() drops and counts missing values", {
+  adtte <- simulate_adtte()
+  adtte$AVAL[1] <- NA
+  adtte$CNSR[2] <- NA
+  adtte$TRT01P[3] <- NA
+  adtte$STRAT1[4] <- NA
+  complete <- adtte[-(1:4), ]
+
+  res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, strata = STRAT1)
+  res_complete <- censored_logrank_test(
+    complete,
+    AVAL,
+    CNSR == 0,
+    TRT01P,
+    strata = STRAT1
+  )
+
+  expect_equal(res$results$tests, res_complete$results$tests)
+  expect_equal(res$data_characteristics$missing, 4L)
+  expect_equal(res$data_characteristics$total, 296L)
+  expect_equal(
+    res$data_characteristics$events,
+    res_complete$data_characteristics$events
+  )
+
+  res_unstratified <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
+  expect_equal(res_unstratified$data_characteristics$missing, 3L)
+})
+
+test_that("censored_logrank_test() validates inputs", {
+  adtte <- simulate_adtte()
+
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(as.list(adtte), AVAL, CNSR == 0, TRT01P)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(adtte, as.character(AVAL), CNSR == 0, TRT01P)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(adtte, AVAL - 1000, CNSR == 0, TRT01P)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(adtte, AVAL, CNSR, TRT01P)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(adtte, AVAL, as.character(CNSR), TRT01P)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(adtte, AVAL, CNSR == 0, AVAL)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(adtte, AVAL, CNSR == 0, c(TRT01P, TRT01P))
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      adtte[adtte$TRT01P == "Control", ],
+      AVAL,
+      CNSR == 0,
+      TRT01P
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      adtte,
+      AVAL,
+      CNSR == 0,
+      TRT01P,
+      reference_level = "Placebo"
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      adtte,
+      AVAL,
+      CNSR == 0,
+      TRT01P,
+      alternative = "two.sided"
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, weights = "gehan")
+  )
+})

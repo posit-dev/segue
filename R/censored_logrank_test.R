@@ -54,19 +54,42 @@ censored_logrank_test <- function(
   alternative = c("two_sided", "lesser", "greater"),
   weights = c("log_rank", "peto_peto")
 ) {
+  # Capture the expression before `data` is evaluated.
+  data_expr <- rlang::enexpr(data)
   rlang::check_dots_empty()
+  if (!is.data.frame(data)) {
+    rlang::stop_input_type(data, "a data frame")
+  }
   alternative <- rlang::arg_match(alternative)
   weights <- rlang::arg_match(weights)
   rho <- switch(weights, log_rank = 0, peto_peto = 1)
-  data_expr <- rlang::enexpr(data)
   time <- rlang::enquo(time)
   event <- rlang::enquo(event)
   group <- rlang::enquo(group)
 
   time_vec <- rlang::eval_tidy(time, data)
+  check_time(time_vec, nrow(data))
   event_vec <- rlang::eval_tidy(event, data)
-  group_vec <- factor(rlang::eval_tidy(group, data))
+  check_event(event_vec, nrow(data))
+  group_vec <- rlang::eval_tidy(group, data)
+  check_group(group_vec, nrow(data))
   strata <- names(tidyselect::eval_select(rlang::enquo(strata), data))
+
+  # `survdiff()` drops incomplete rows itself. Drop them here too, for the
+  # counts and the levels of `group`.
+  complete <- !is.na(time_vec) &
+    !is.na(event_vec) &
+    !is.na(group_vec) &
+    stats::complete.cases(data[strata])
+  time_vec <- time_vec[complete]
+  event_vec <- event_vec[complete]
+  group_vec <- factor(group_vec[complete])
+  if (nlevels(group_vec) < 2) {
+    cli::cli_abort(
+      "{.arg group} must have at least two groups with complete data, not
+       {nlevels(group_vec)}."
+    )
+  }
   reference_level <- check_level(reference_level, group_vec)
 
   # ----------------------------------------------------------------------------
@@ -157,6 +180,7 @@ censored_logrank_test <- function(
       strata = strata
     ),
     data_characteristics = list(
+      missing = sum(!complete),
       total = length(time_vec),
       events = vapply(split(event_vec, group_vec), sum, integer(1))
     ),
