@@ -91,7 +91,8 @@ censored_logrank_test <- function(
     .time = time,
     .event = event,
     .group = group,
-    data[strata]
+    data[strata],
+    check.names = FALSE
   ))
   time <- analysis$.time
   event <- analysis$.event
@@ -105,34 +106,37 @@ censored_logrank_test <- function(
   reference_level <- check_level(reference_level, group)
 
   # ----------------------------------------------------------------------------
-  # The R code shows the data by its expression, e.g. `data = adtte`. To avoid
-  # evaluating that expression twice, the evaluated call uses the data itself.
+  # The R code shows the user's expressions and the data by its expression,
+  # e.g. `data = adtte`. The evaluated call uses the columns in `analysis`
+  # instead, so that the expressions aren't evaluated again, outside of the
+  # data mask (where e.g. the `.data` pronoun doesn't exist).
 
-  rhs <- rlang::quo_get_expr(group_quo)
+  time_expr <- rlang::quo_get_expr(time_quo)
+  event_expr <- rlang::quo_get_expr(event_quo)
+  group_expr <- rlang::quo_get_expr(group_quo)
+
+  rhs_expr <- group_expr
+  rhs <- quote(.group)
   if (length(strata) > 0) {
-    rhs <- rlang::call2(
-      "+",
-      rhs,
-      rlang::call2("strata", !!!rlang::syms(strata))
-    )
+    strata_term <- rlang::call2("strata", !!!rlang::syms(strata))
+    rhs_expr <- rlang::expr(!!rhs_expr + !!strata_term)
+    rhs <- rlang::expr(.group + !!strata_term)
   }
-  lhs <- rlang::call2(
-    "Surv",
-    rlang::quo_get_expr(time_quo),
-    rlang::quo_get_expr(event_quo)
-  )
-  formula_expr <- rlang::call2("~", lhs, rhs)
+  formula_expr <- rlang::expr(Surv(!!time_expr, !!event_expr) ~ !!rhs_expr)
   formula_env <- rlang::env(
-    rlang::quo_get_env(time_quo),
+    rlang::base_env(),
     Surv = survival::Surv,
     strata = survival::strata
   )
-  formula <- rlang::new_formula(lhs, rhs, env = formula_env)
+  formula <- rlang::new_formula(
+    quote(Surv(.time, .event)),
+    rhs,
+    env = formula_env
+  )
 
   # SAS code for PROC LIFETEST. Expressions that aren't a single column get a
   # placeholder, such as `&time`.
-  sas_group <- sas_column(rlang::quo_get_expr(group_quo), "&group")
-  event_expr <- rlang::quo_get_expr(event_quo)
+  sas_group <- sas_column(group_expr, "&group")
   sas_censor <- if (rlang::is_symbol(event_expr)) {
     paste0(rlang::as_string(event_expr), "(0)")
   } else {
@@ -148,7 +152,7 @@ censored_logrank_test <- function(
     proc = "lifetest",
     data = sas_column(data_expr, "&dsn"),
     time = paste0(
-      sas_column(rlang::quo_get_expr(time_quo), "&time"),
+      sas_column(time_expr, "&time"),
       "*",
       sas_censor
     ),
@@ -160,22 +164,19 @@ censored_logrank_test <- function(
   arms <- setdiff(levels(group), reference_level)
 
   compare_arm <- function(arm) {
+    subset_expr <- NULL
     subset <- NULL
     if (length(arms) > 1) {
-      subset <- list(
-        subset = rlang::call2(
-          "%in%",
-          rlang::quo_get_expr(group_quo),
-          rlang::call2("c", reference_level, arm)
-        )
-      )
+      arm_levels <- rlang::call2("c", reference_level, arm)
+      subset_expr <- list(subset = rlang::expr(!!group_expr %in% !!arm_levels))
+      subset <- list(subset = rlang::expr(.group %in% !!arm_levels))
     }
     code_r <- rlang::call2(
       "survdiff",
       .ns = "survival",
       formula_expr,
       data = data_expr,
-      !!!subset,
+      !!!subset_expr,
       na.action = na_action_expr,
       rho = rho
     )
@@ -183,7 +184,7 @@ censored_logrank_test <- function(
       "survdiff",
       .ns = "survival",
       formula,
-      data = data,
+      data = analysis,
       !!!subset,
       na.action = na_action,
       rho = rho
