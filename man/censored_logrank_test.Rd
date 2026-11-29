@@ -13,7 +13,8 @@ censored_logrank_test(
   strata = NULL,
   reference_level = NULL,
   alternative = c("two_sided", "lesser", "greater"),
-  weights = c("log_rank", "peto_peto")
+  weights = c("log_rank", "peto_peto"),
+  na_action = stats::na.omit
 )
 }
 \arguments{
@@ -54,6 +55,11 @@ emphasizes early differences (\code{survdiff(rho = 1)}). This is the
 Fleming-Harrington G(1, 0) test, i.e. SAS \code{TEST=FLEMING(1,0)} in
 \verb{PROC LIFETEST}, \emph{not} SAS \code{TEST=PETO}.
 }}
+
+\item{na_action}{A function that handles missing values, passed to the
+\code{na.action} argument of \code{\link[survival:survdiff]{survival::survdiff()}}. The default
+\code{\link[stats:na.omit]{stats::na.omit()}} removes incomplete rows, no matter what the global
+\code{na.action} option is.}
 }
 \value{
 An object with classes \code{"censored_logrank_test"} and

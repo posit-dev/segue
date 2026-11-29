@@ -59,6 +59,7 @@ test_that("censored_logrank_test() matches survdiff() with strata", {
       survival::survdiff(
         Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1, STRAT2),
         data = adtte,
+        na.action = stats::na.omit,
         rho = 0
       )
     ))
@@ -165,6 +166,7 @@ test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
       survival::survdiff(
         Surv(AVAL, CNSR == 0) ~ TRT01P,
         data = adtte,
+        na.action = stats::na.omit,
         rho = 1
       )
     ))
@@ -210,12 +212,14 @@ test_that("censored_logrank_test() compares each arm against the reference", {
         Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1),
         data = adtte3,
         subset = TRT01P %in% c("Control", "Low dose"),
+        na.action = stats::na.omit,
         rho = 0
       )),
       quote(survival::survdiff(
         Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1),
         data = adtte3,
         subset = TRT01P %in% c("Control", "High dose"),
+        na.action = stats::na.omit,
         rho = 0
       ))
     )
@@ -272,6 +276,7 @@ test_that("censored_logrank_test() returns a segue object", {
       survival::survdiff(
         Surv(AVAL, CNSR == 0) ~ TRT01P,
         data = adtte,
+        na.action = stats::na.omit,
         rho = 0
       )
     ))
@@ -307,6 +312,46 @@ test_that("censored_logrank_test() drops and counts missing values", {
 
   res_unstratified <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
   expect_equal(res_unstratified$data_characteristics$missing, 3L)
+})
+
+test_that("censored_logrank_test() ignores the global na.action option", {
+  adtte <- simulate_adtte()
+  adtte$AVAL[1] <- NA
+  rlang::local_options(na.action = "na.fail")
+
+  res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
+  expect_equal(res$data_characteristics$missing, 1L)
+  expect_equal(
+    res$results$tests,
+    censored_logrank_test(adtte[-1, ], AVAL, CNSR == 0, TRT01P)$results$tests
+  )
+})
+
+test_that("censored_logrank_test() passes `na_action` on", {
+  adtte <- simulate_adtte()
+  res <- censored_logrank_test(
+    adtte,
+    AVAL,
+    CNSR == 0,
+    TRT01P,
+    na_action = stats::na.fail
+  )
+  expect_equal(
+    res$code$r[[1]]$na.action,
+    quote(stats::na.fail)
+  )
+
+  adtte$AVAL[1] <- NA
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      adtte,
+      AVAL,
+      CNSR == 0,
+      TRT01P,
+      na_action = stats::na.fail
+    )
+  )
 })
 
 test_that("censored_logrank_test() validates inputs", {
@@ -372,6 +417,10 @@ test_that("censored_logrank_test() validates inputs", {
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, weights = "gehan")
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, na_action = "omit")
   )
 })
 
