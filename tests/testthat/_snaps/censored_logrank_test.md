@@ -1,3 +1,11 @@
+# censored_logrank_test() passes `na_action` on
+
+    Code
+      censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, na_action = stats::na.fail)
+    Condition
+      Error in `na.fail.default()`:
+      ! missing values in object
+
 # censored_logrank_test() validates inputs
 
     Code
@@ -89,6 +97,14 @@
       Error in `censored_logrank_test()`:
       ! `weights` must be one of "log_rank" or "peto_peto", not "gehan".
 
+---
+
+    Code
+      censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, na_action = "omit")
+    Condition
+      Error in `censored_logrank_test()`:
+      ! `na_action` must be a function, not the string "omit".
+
 # censored_logrank_test() print method
 
     Code
@@ -114,7 +130,7 @@
       -- R Code template -------------------------------------------------------------
     Output
       survival::survdiff(Surv(AVAL, CNSR == 0) ~ TRT01P, data = adtte, 
-          rho = 0)
+          na.action = stats::na.omit, rho = 0)
     Message
       
       -- SAS Code template -----------------------------------------------------------
@@ -132,7 +148,7 @@
       -- R Code template -------------------------------------------------------------
     Output
       survival::survdiff(Surv(AVAL, EVENT) ~ TRT01P, data = adtte, 
-          rho = 0)
+          na.action = stats::na.omit, rho = 0)
     Message
       
       -- SAS Code template -----------------------------------------------------------
@@ -151,7 +167,7 @@
       -- R Code template -------------------------------------------------------------
     Output
       survival::survdiff(Surv(AVAL/30, CNSR == 0) ~ TRT01P + strata(STRAT1, 
-          STRAT2), data = adtte, rho = 1)
+          STRAT2), data = adtte, na.action = stats::na.omit, rho = 1)
     Message
       
       -- SAS Code template -----------------------------------------------------------
@@ -170,11 +186,11 @@
     Output
       survival::survdiff(Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1), 
           data = adtte3, subset = TRT01P %in% c("Control", "Low dose"), 
-          rho = 0)
+          na.action = stats::na.omit, rho = 0)
       
       survival::survdiff(Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1), 
           data = adtte3, subset = TRT01P %in% c("Control", "High dose"), 
-          rho = 0)
+          na.action = stats::na.omit, rho = 0)
     Message
       
       -- SAS Code template -----------------------------------------------------------

@@ -33,6 +33,10 @@
 #'     emphasizes early differences (`survdiff(rho = 1)`). This is the
 #'     Fleming-Harrington G(1, 0) test, i.e. SAS `TEST=FLEMING(1,0)` in
 #'     `PROC LIFETEST`, *not* SAS `TEST=PETO`.
+#' @param na_action A function that handles missing values, passed to the
+#'   `na.action` argument of [survival::survdiff()]. The default
+#'   [stats::na.omit()] removes incomplete rows, no matter what the global
+#'   `na.action` option is.
 #'
 #' @return An object with classes `"censored_logrank_test"` and
 #'   `"segue_object"` with elements
@@ -52,7 +56,8 @@ censored_logrank_test <- function(
   strata = NULL,
   reference_level = NULL,
   alternative = c("two_sided", "lesser", "greater"),
-  weights = c("log_rank", "peto_peto")
+  weights = c("log_rank", "peto_peto"),
+  na_action = stats::na.omit
 ) {
   # Capture the expressions before the arguments are evaluated.
   data_expr <- rlang::enexpr(data)
@@ -60,12 +65,14 @@ censored_logrank_test <- function(
   event_quo <- rlang::enquo(event)
   group_quo <- rlang::enquo(group)
   strata_quo <- rlang::enquo(strata)
+  na_action_expr <- rlang::enexpr(na_action)
 
   rlang::check_dots_empty()
   rlang::check_data_frame(data)
   alternative <- rlang::arg_match(alternative)
   weights <- rlang::arg_match(weights)
   rho <- switch(weights, log_rank = 0, peto_peto = 1)
+  check_function(na_action)
 
   time <- rlang::eval_tidy(time_quo, data)
   check_time(time)
@@ -78,15 +85,17 @@ censored_logrank_test <- function(
   check_one_per_row(group, nrow(data))
   strata <- names(tidyselect::eval_select(strata_quo, data))
 
-  # `survdiff()` drops incomplete rows itself. Drop them here too, for the
-  # counts and the levels of `group`.
-  complete <- !is.na(time) &
-    !is.na(event) &
-    !is.na(group) &
-    stats::complete.cases(data[strata])
-  time <- time[complete]
-  event <- event[complete]
-  group <- factor(group[complete])
+  # `survdiff()` applies `na_action` itself. Apply it here too, for the counts
+  # and the levels of `group`.
+  analysis <- na_action(data.frame(
+    .time = time,
+    .event = event,
+    .group = group,
+    data[strata]
+  ))
+  time <- analysis$.time
+  event <- analysis$.event
+  group <- factor(analysis$.group)
   if (nlevels(group) < 2) {
     cli::cli_abort(
       "{.arg group} must have at least two groups with complete data, not
@@ -167,6 +176,7 @@ censored_logrank_test <- function(
       formula_expr,
       data = data_expr,
       !!!subset,
+      na.action = na_action_expr,
       rho = rho
     )
     fit <- rlang::eval_bare(rlang::call2(
@@ -175,6 +185,7 @@ censored_logrank_test <- function(
       formula,
       data = data,
       !!!subset,
+      na.action = na_action,
       rho = rho
     ))
     fit$call <- code_r
@@ -225,7 +236,7 @@ censored_logrank_test <- function(
       strata = strata
     ),
     data_characteristics = list(
-      missing = sum(!complete),
+      missing = nrow(data) - length(time),
       total = length(time),
       events = purrr::map_int(split(event, group), sum)
     ),
