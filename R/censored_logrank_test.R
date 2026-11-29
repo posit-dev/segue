@@ -42,7 +42,20 @@
 #'   `"segue_object"` with elements
 #'   - `code`: contains code in R and SAS for [translate()].
 #'   - `results`: a list with `tests`, a tibble with one row per comparison,
-#'     and `fits`, the [survival::survdiff()] results.
+#'     and `fits`, the [survival::survdiff()] results. The columns of `tests`
+#'     are:
+#'     - `group`: the arm that is compared with the reference arm.
+#'     - `reference_level`: the reference arm.
+#'     - `o_minus_e`: the observed minus the expected number of events (with
+#'       weights, if any) in the arm `group`, summed over the strata.
+#'     - `variance`: the variance of `o_minus_e`.
+#'     - `statistic`: the z statistic, `o_minus_e / sqrt(variance)`.
+#'     - `p.value`: the p-value for `alternative`.
+#'
+#'     `o_minus_e` and `statistic` are for the arm `group`, not for the
+#'     reference arm. A negative value means that the arm had fewer events than
+#'     expected, i.e. a lower hazard than the reference arm, which is the
+#'     direction that `alternative = "lesser"` tests.
 #'   - `data_characteristics`: characteristics of the data.
 #'   - `options`: records options that were used by the function.
 #' @seealso [survival::survdiff()]

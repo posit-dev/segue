@@ -1,4 +1,8 @@
-# Simulated two-arm trial, as in .claude/log-rank.qmd. CNSR is 0 for events.
+# Simulated two-arm trial with 300 patients: Control and Experimental (true
+# hazard ratio 0.75), two stratification factors (STRAT1 with three regions,
+# STRAT2 with ECOG 0/1, where ECOG 1 has a 1.5 times higher hazard), and times
+# in whole days. CNSR is 0 for events, 1 for censoring at the data cutoff, and
+# 2 for dropout.
 simulate_adtte <- function() {
   set.seed(14)
   n <- 300
@@ -29,7 +33,10 @@ simulate_adtte <- function() {
   adtte
 }
 
-# Simulated three-arm trial, as in .claude/log-rank.qmd.
+# Simulated three-arm trial with 450 patients: Control, Low dose, and High dose
+# (true hazard ratios 0.85 and 0.7 against Control), one stratification factor
+# (STRAT1 with three regions), and times in whole days. CNSR is 0 for events
+# and 1 for censoring at the data cutoff.
 simulate_adtte3 <- function() {
   set.seed(15)
   n <- 450
