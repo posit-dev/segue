@@ -329,6 +329,53 @@ test_that("censored_logrank_test() drops and counts missing values", {
   expect_equal(res_unstratified$data_characteristics$missing, 3L)
 })
 
+test_that("censored_logrank_test() warns about arms without complete rows", {
+  adtte3 <- simulate_adtte3()
+  adtte3$STRAT1[adtte3$TRT01P == "High dose"] <- NA
+
+  expect_snapshot(
+    res <- censored_logrank_test(
+      adtte3,
+      AVAL,
+      CNSR == 0,
+      TRT01P,
+      strata = STRAT1
+    )
+  )
+  expect_equal(res$results$tests$group, "Low dose")
+
+  expect_no_warning(
+    censored_logrank_test(
+      adtte3[adtte3$TRT01P != "High dose", ],
+      AVAL,
+      CNSR == 0,
+      TRT01P,
+      strata = STRAT1
+    )
+  )
+})
+
+test_that("censored_logrank_test() errors if the reference arm has no complete rows", {
+  adtte3 <- simulate_adtte3()
+  adtte3$STRAT1[adtte3$TRT01P == "Control"] <- NA
+
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(adtte3, AVAL, CNSR == 0, TRT01P, strata = STRAT1)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      adtte3,
+      AVAL,
+      CNSR == 0,
+      TRT01P,
+      strata = STRAT1,
+      reference_level = "Control"
+    )
+  )
+})
+
 test_that("censored_logrank_test() ignores the global na.action option", {
   adtte <- simulate_adtte()
   adtte$AVAL[1] <- NA
