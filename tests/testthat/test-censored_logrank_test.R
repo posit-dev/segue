@@ -30,6 +30,21 @@ test_that("censored_logrank_test() matches survdiff() for two arms", {
   expect_equal(res$results$tests$p.value, fit$pvalue)
 })
 
+test_that("censored_logrank_test() supports the `.data` and `.env` pronouns", {
+  adtte <- simulate_adtte()
+  event_code <- 0
+  res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, strata = STRAT1)
+  res_pronouns <- censored_logrank_test(
+    adtte,
+    .data$AVAL,
+    .data$CNSR == .env$event_code,
+    .data$TRT01P,
+    strata = STRAT1
+  )
+
+  expect_equal(res_pronouns$results$tests, res$results$tests)
+})
+
 test_that("censored_logrank_test() matches survdiff() with strata", {
   adtte <- simulate_adtte()
   res <- censored_logrank_test(
