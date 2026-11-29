@@ -1,3 +1,28 @@
+# censored_logrank_test() warns about arms without complete rows
+
+    Code
+      res <- censored_logrank_test(adtte3, AVAL, CNSR == 0, TRT01P, strata = STRAT1)
+    Condition
+      Warning:
+      The arm "High dose" has no rows without missing values and is not compared with the reference arm.
+
+# censored_logrank_test() errors if the reference arm has no complete rows
+
+    Code
+      censored_logrank_test(adtte3, AVAL, CNSR == 0, TRT01P, strata = STRAT1)
+    Condition
+      Error in `censored_logrank_test()`:
+      ! The reference arm "Control" has no rows without missing values.
+
+---
+
+    Code
+      censored_logrank_test(adtte3, AVAL, CNSR == 0, TRT01P, strata = STRAT1,
+      reference_level = "Control")
+    Condition
+      Error in `censored_logrank_test()`:
+      ! The reference arm "Control" has no rows without missing values.
+
 # censored_logrank_test() passes `na_action` on
 
     Code

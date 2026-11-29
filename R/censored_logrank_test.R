@@ -85,6 +85,11 @@ censored_logrank_test <- function(
   check_one_per_row(group, nrow(data))
   strata <- names(tidyselect::eval_select(strata_quo, data))
 
+  # The reference arm comes from the arms in the data, so that missing values
+  # can't change it.
+  arms_in_data <- levels(factor(group))
+  reference_level <- check_level(reference_level, factor(group))
+
   # `survdiff()` applies `na_action` itself. Apply it here too, for the counts
   # and the levels of `group`.
   analysis <- na_action(data.frame(
@@ -97,13 +102,27 @@ censored_logrank_test <- function(
   time <- analysis$.time
   event <- analysis$.event
   group <- factor(analysis$.group)
+
+  dropped_arms <- setdiff(arms_in_data, levels(group))
+  if (reference_level %in% dropped_arms) {
+    cli::cli_abort(
+      "The reference arm {.val {reference_level}} has no rows without missing
+       values."
+    )
+  }
+  if (length(dropped_arms) > 0) {
+    cli::cli_warn(
+      "{cli::qty(dropped_arms)}The arm{?s} {.val {dropped_arms}} {?has/have} no
+       rows without missing values and {?is/are} not compared with the
+       reference arm."
+    )
+  }
   if (nlevels(group) < 2) {
     cli::cli_abort(
       "{.arg group} must have at least two groups with complete data, not
        {nlevels(group)}."
     )
   }
-  reference_level <- check_level(reference_level, group)
 
   # ----------------------------------------------------------------------------
   # The R code shows the user's expressions and the data by its expression,
