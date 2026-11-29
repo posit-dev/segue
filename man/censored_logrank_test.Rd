@@ -67,7 +67,22 @@ An object with classes \code{"censored_logrank_test"} and
 \itemize{
 \item \code{code}: contains code in R and SAS for \code{\link[=translate]{translate()}}.
 \item \code{results}: a list with \code{tests}, a tibble with one row per comparison,
-and \code{fits}, the \code{\link[survival:survdiff]{survival::survdiff()}} results.
+and \code{fits}, the \code{\link[survival:survdiff]{survival::survdiff()}} results. The columns of \code{tests}
+are:
+\itemize{
+\item \code{group}: the arm that is compared with the reference arm.
+\item \code{reference_level}: the reference arm.
+\item \code{o_minus_e}: the observed minus the expected number of events (with
+weights, if any) in the arm \code{group}, summed over the strata.
+\item \code{variance}: the variance of \code{o_minus_e}.
+\item \code{statistic}: the z statistic, \code{o_minus_e / sqrt(variance)}.
+\item \code{p.value}: the p-value for \code{alternative}.
+}
+
+\code{o_minus_e} and \code{statistic} are for the arm \code{group}, not for the
+reference arm. A negative value means that the arm had fewer events than
+expected, i.e. a lower hazard than the reference arm, which is the
+direction that \code{alternative = "lesser"} tests.
 \item \code{data_characteristics}: characteristics of the data.
 \item \code{options}: records options that were used by the function.
 }
