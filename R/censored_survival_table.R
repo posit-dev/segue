@@ -117,10 +117,10 @@
 #' @export
 censored_survival_table <- function(
   times,
-  event,
-  group = NULL,
-  data,
   ...,
+  event,
+  data,
+  group = NULL,
   type = NULL,
   method = c("survival", "survival_sas")
 ) {

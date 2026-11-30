@@ -6,10 +6,10 @@
 \usage{
 censored_survival_table(
   times,
-  event,
-  group = NULL,
-  data,
   ...,
+  event,
+  data,
+  group = NULL,
   type = NULL,
   method = c("survival", "survival_sas")
 )
@@ -20,18 +20,18 @@ censored_survival_table(
 column for right- or left-censored data (or data without censoring) and
 two columns, the lower and upper times, for interval-censored data.}
 
+\item{...}{Named options to pass to \code{\link[survival:survfit]{survival::survfit()}}. See the
+"Options for \code{survfit()}" section in Details.}
+
 \item{event}{One column of \code{data} with whole numbers for the event status.
 Uses <\code{\link[tidyselect:language]{tidy-select}}> to specify the value. The
 codes depend on \code{type}; see Details.}
 
+\item{data}{A data frame.}
+
 \item{group}{Zero or more factor or character columns of \code{data} for the
 groups. Uses <\code{\link[tidyselect:language]{tidy-select}}> to specify the values.
 The default, \code{NULL}, uses no groups.}
-
-\item{data}{A data frame.}
-
-\item{...}{Named options to pass to \code{\link[survival:survfit]{survival::survfit()}}. See the
-"Options for \code{survfit()}" section in Details.}
 
 \item{type}{A single character string for the type of censoring, passed to
 the \code{type} argument of \code{\link[survival:Surv]{survival::Surv()}}: \code{"right"}, \code{"left"}, or
