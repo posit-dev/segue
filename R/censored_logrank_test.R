@@ -212,15 +212,25 @@ censored_logrank_test <- function(
       na.action = na_action_expr,
       rho = rho
     )
-    fit <- rlang::eval_bare(rlang::call2(
-      "survdiff",
-      .ns = "survival",
-      formula,
-      data = analysis,
-      !!!subset,
-      na.action = na_action,
-      rho = rho
-    ))
+    # Hold back the warnings from `survdiff()` until we know whether the test
+    # can be computed. If it can't, `survdiff()` warns about its NaN p-value,
+    # and we give our own warning instead.
+    survdiff_warnings <- list()
+    fit <- withCallingHandlers(
+      rlang::eval_bare(rlang::call2(
+        "survdiff",
+        .ns = "survival",
+        formula,
+        data = analysis,
+        !!!subset,
+        na.action = na_action,
+        rho = rho
+      )),
+      warning = function(cnd) {
+        survdiff_warnings <<- c(survdiff_warnings, list(cnd))
+        invokeRestart("muffleWarning")
+      }
+    )
     fit$call <- code_r
 
     if (length(arms) > 1) {
@@ -241,6 +251,15 @@ censored_logrank_test <- function(
       o_minus_e = rowSums(as.matrix(fit$obs - fit$exp))[k],
       variance = fit$var[k, k]
     )
+
+    if (row$variance > 0) {
+      purrr::walk(survdiff_warnings, warning)
+    } else {
+      cli::cli_warn(
+        "The test of {.val {arm}} vs. {.val {reference_level}} can't be
+         computed: no events happened while both arms were at risk."
+      )
+    }
     list(fit = fit, code_r = code_r, code_sas = code_sas, row = row)
   }
   comparisons <- purrr::map(arms, compare_arm)
@@ -249,6 +268,7 @@ censored_logrank_test <- function(
 
   tests <- purrr::list_rbind(purrr::map(comparisons, "row"))
   tests$statistic <- tests$o_minus_e / sqrt(tests$variance)
+  tests$statistic[tests$variance == 0] <- NA
   tests$p.value <- switch(
     alternative,
     two_sided = 2 * stats::pnorm(-abs(tests$statistic)),
