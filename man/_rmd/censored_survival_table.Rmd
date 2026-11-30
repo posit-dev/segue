@@ -1,0 +1,79 @@
+## SAS code
+
+Right-censored data use `Proc Lifetest`. `Proc Lifetest` does not handle left censoring, so left- and interval-censored data use `Proc Iclifetest`. If there are no `group` columns, leave out the `strata` statement.
+
+### `type = "right"`
+
+With `method = "survival_sas"`, the results match the defaults of
+
+```{r}
+#| label: right-sas
+#| echo: false
+#| comment: ""
+
+sas_proc(
+  proc = "lifetest",
+  data = "{data set}",
+  time = "{time column}*{event column}(0)",
+  strata = "{group columns}"
+)
+```
+
+The `(0)` gives the `event` value for censored rows. 
+
+### `type = "left"`
+
+`Proc Iclifetest` needs each time as a (lower, upper) pair instead of an event code. For left-censored rows, the lower time is missing, and for events, both times are the same:
+
+```sas
+data {data set};
+  set {data set};
+  upper = {time column};
+  if {event column} = 0 then lower = .;
+  else lower = {time column};
+run;
+```
+
+```{r}
+#| label: left
+#| echo: false
+#| comment: ""
+
+sas_proc(
+  proc = "iclifetest",
+  data = "{data set}",
+  time = "(lower, upper)",
+  strata = "{group columns}"
+)
+```
+
+### `type = "interval"`
+
+The `event` codes become (lower, upper) pairs in the same way: the upper time is missing for right-censored rows (0), both times are the same for events (1), the lower time is missing for left-censored rows (2), and interval-censored rows (3) keep both times:
+
+```sas
+data {data set};
+  set {data set};
+  select ({event column});
+    when (0) do; lower = {lower column}; upper = .; end;
+    when (1) do; lower = {lower column}; upper = {lower column}; end;
+    when (2) do; lower = .; upper = {lower column}; end;
+    when (3) do; lower = {lower column}; upper = {upper column}; end;
+  end;
+run;
+```
+
+```{r}
+#| label: interval
+#| echo: false
+#| comment: ""
+
+sas_proc(
+  proc = "iclifetest",
+  data = "{data set}",
+  time = "(lower, upper)",
+  strata = "{group columns}"
+)
+```
+
+For left- and interval-censored data, the code is the same for both values of `method`. 

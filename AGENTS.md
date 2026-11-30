@@ -2,6 +2,16 @@
 
 <!-- Insert package-specific content here. use_tidy_agents() will preserve this section when updating the rest of the file. -->
 
+### Print methods and cli output channels
+
+`print()` methods write everything to stdout, so that console output, `capture.output()`, and testthat snapshots all show the whole printout in one place (snapshots record it under `Output`).
+
+- In print methods, use cli only to format text, then write it with `cli::cat_line()`: `cli::format_inline()` for markup and pluralization, `cli::format_bullets_raw()` for bullets with icons (`i`, `v`, `x`, `!`), and `cli::rule()` for section rules. `print()` the underlying results object as usual.
+- Do not use the semantic cli functions (`cli_text()`, `cli_alert_*()`, `cli_bullets()`, `cli_h1()`, etc.) or `cli::cli_inform()` in print methods. They signal conditions like `message()`: they show on stdout in an interactive console but go to stderr in non-interactive sessions (`Rscript`, `R CMD check`, knitr, testthat). Mixed with `cat()` or `print()`, they split a printout across two channels, part of it disappears under `suppressMessages()`, and snapshots show it as separate `Message` and `Output` sections.
+- Use the semantic cli functions for diagnostics outside print methods, such as notes from a modeling function that users may want to silence.
+- When a helper's text is needed in a print method, have it return strings (as `format_missing_simple()` does in `R/helpers-printing.R`) rather than emit messages (as `report_missing_simple()` does).
+- Test print methods with `expect_snapshot(print(x))` and check that the snapshot has only an `Output` section.
+
 ## Package development
 
 ### Key commands

@@ -20,12 +20,15 @@ BugReports: https://github.com/posit-dev/segue/issues
 Imports: 
     broom,
     cli,
+    dplyr,
     purrr,
-    rlang (>= 1.2.0)
+    rlang (>= 1.2.0),
+    tidyselect
 Suggests: 
     haven,
     modeldata,
     spelling,
+    survival,
     testthat (>= 3.0.0)
 Config/roxygen2/version: 8.1.1
 Config/testthat/edition: 3

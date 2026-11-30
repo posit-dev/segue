@@ -17,3 +17,39 @@ test_that("check_level() validates levels", {
   expect_snapshot(error = TRUE, check_level(NA_character_, y))
   expect_snapshot(error = TRUE, check_level("c", y))
 })
+
+test_that("select_columns() checks the number of columns", {
+  df <- data.frame(a = 1, b = 2, c = 3)
+
+  expect_equal(select_columns(rlang::quo(b), df, "x"), "b")
+  expect_equal(
+    select_columns(rlang::quo(c(a, c)), df, "x", max = 2),
+    c("a", "c")
+  )
+  expect_equal(
+    select_columns(rlang::quo(NULL), df, "x", min = 0, max = Inf),
+    character(0)
+  )
+
+  expect_snapshot(error = TRUE, select_columns(rlang::quo(c(a, b)), df, "x"))
+  expect_snapshot(
+    error = TRUE,
+    select_columns(rlang::quo(everything()), df, "x", max = 2)
+  )
+  expect_snapshot(
+    error = TRUE,
+    select_columns(rlang::quo(NULL), df, "x", max = Inf)
+  )
+  expect_snapshot(error = TRUE, select_columns(rlang::quo(z), df, "x"))
+})
+
+test_that("column type checks", {
+  expect_null(check_numeric_column(1.5, "a", "x"))
+  expect_null(check_whole_number_column(c(0, 1, NA), "a", "x"))
+  expect_null(check_grouping_column(letters, "a", "x"))
+  expect_null(check_grouping_column(factor("a"), "a", "x"))
+
+  expect_snapshot(error = TRUE, check_numeric_column("a", "a", "x"))
+  expect_snapshot(error = TRUE, check_whole_number_column(0.5, "a", "x"))
+  expect_snapshot(error = TRUE, check_grouping_column(1, "a", "x"))
+})
