@@ -23,9 +23,11 @@
 #' @param reference_level A single string: the level of `group` that the other
 #'   arms are compared against. The default `NULL` uses the first level.
 #' @param alternative The alternative hypothesis, one of:
-#'   - `"two_sided"`: the hazards differ.
-#'   - `"lesser"`: the arm has a lower hazard than the reference arm.
-#'   - `"greater"`: the arm has a higher hazard than the reference arm.
+#'   - `"two_sided"`: the arm and the reference arm differ.
+#'   - `"lesser"`: the arm has fewer events than expected (O - E < 0), i.e. a
+#'     lower hazard than the reference arm under proportional hazards.
+#'   - `"greater"`: the arm has more events than expected (O - E > 0), i.e. a
+#'     higher hazard than the reference arm under proportional hazards.
 #' @param weights The weights for the event times, one of:
 #'   - `"log_rank"`: equal weights, the standard log-rank test
 #'     (`survdiff(rho = 0)`).
@@ -33,6 +35,10 @@
 #'     emphasizes early differences (`survdiff(rho = 1)`). This is the
 #'     Fleming-Harrington G(1, 0) test, i.e. SAS `TEST=FLEMING(1,0)` in
 #'     `PROC LIFETEST`, *not* SAS `TEST=PETO`.
+#'
+#'   The weights decide which event times count most, so with non-proportional
+#'   hazards the weighted and the unweighted test can lead to different
+#'   conclusions.
 #' @param na_action A function that handles missing values, passed to the
 #'   `na.action` argument of [survival::survdiff()]. The default
 #'   [stats::na.omit()] removes incomplete rows, no matter what the global
