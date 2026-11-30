@@ -8,3 +8,5 @@
 broom::tidy
 ## usethis namespace: end
 NULL
+
+utils::globalVariables(".group")
