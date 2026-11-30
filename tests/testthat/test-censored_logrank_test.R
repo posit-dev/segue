@@ -376,6 +376,28 @@ test_that("censored_logrank_test() errors if the reference arm has no complete r
   )
 })
 
+test_that("censored_logrank_test() returns NA if a test can't be computed", {
+  no_events <- simulate_adtte()
+  no_events$CNSR <- 1
+  expect_snapshot(
+    res <- censored_logrank_test(no_events, AVAL, CNSR == 0, TRT01P)
+  )
+  expect_identical(res$results$tests$statistic, NA_real_)
+  expect_identical(res$results$tests$p.value, NA_real_)
+
+  # All Control patients are censored before the first event.
+  no_overlap <- simulate_adtte()
+  is_control <- no_overlap$TRT01P == "Control"
+  no_overlap$AVAL[is_control] <- 1
+  no_overlap$CNSR[is_control] <- 1
+  no_overlap$AVAL[!is_control] <- no_overlap$AVAL[!is_control] + 1
+  expect_snapshot(
+    res <- censored_logrank_test(no_overlap, AVAL, CNSR == 0, TRT01P)
+  )
+  expect_identical(res$results$tests$statistic, NA_real_)
+  expect_identical(res$results$tests$p.value, NA_real_)
+})
+
 test_that("censored_logrank_test() ignores the global na.action option", {
   adtte <- simulate_adtte()
   adtte$AVAL[1] <- NA

@@ -23,6 +23,22 @@
       Error in `censored_logrank_test()`:
       ! The reference arm "Control" has no rows without missing values.
 
+# censored_logrank_test() returns NA if a test can't be computed
+
+    Code
+      res <- censored_logrank_test(no_events, AVAL, CNSR == 0, TRT01P)
+    Condition
+      Warning:
+      The test of "Experimental" vs. "Control" can't be computed: no events happened while both arms were at risk.
+
+---
+
+    Code
+      res <- censored_logrank_test(no_overlap, AVAL, CNSR == 0, TRT01P)
+    Condition
+      Warning:
+      The test of "Experimental" vs. "Control" can't be computed: no events happened while both arms were at risk.
+
 # censored_logrank_test() passes `na_action` on
 
     Code
@@ -54,6 +70,14 @@
     Condition
       Error in `censored_logrank_test()`:
       ! `time` can't contain negative values.
+
+---
+
+    Code
+      censored_logrank_test(adtte, AVAL / 0, CNSR == 0, TRT01P)
+    Condition
+      Error in `censored_logrank_test()`:
+      ! `time` can't contain infinite values.
 
 ---
 
