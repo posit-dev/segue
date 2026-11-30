@@ -455,6 +455,10 @@ test_that("censored_logrank_test() validates inputs", {
   )
   expect_snapshot(
     error = TRUE,
+    censored_logrank_test(adtte, AVAL / 0, CNSR == 0, TRT01P)
+  )
+  expect_snapshot(
+    error = TRUE,
     censored_logrank_test(adtte, AVAL, CNSR, TRT01P)
   )
   expect_snapshot(
