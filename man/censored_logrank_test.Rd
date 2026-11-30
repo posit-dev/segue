@@ -41,9 +41,11 @@ arms are compared against. The default \code{NULL} uses the first level.}
 
 \item{alternative}{The alternative hypothesis, one of:
 \itemize{
-\item \code{"two_sided"}: the hazards differ.
-\item \code{"lesser"}: the arm has a lower hazard than the reference arm.
-\item \code{"greater"}: the arm has a higher hazard than the reference arm.
+\item \code{"two_sided"}: the arm and the reference arm differ.
+\item \code{"lesser"}: the arm has fewer events than expected (O - E < 0), i.e. a
+lower hazard than the reference arm under proportional hazards.
+\item \code{"greater"}: the arm has more events than expected (O - E > 0), i.e. a
+higher hazard than the reference arm under proportional hazards.
 }}
 
 \item{weights}{The weights for the event times, one of:
@@ -54,7 +56,11 @@ arms are compared against. The default \code{NULL} uses the first level.}
 emphasizes early differences (\code{survdiff(rho = 1)}). This is the
 Fleming-Harrington G(1, 0) test, i.e. SAS \code{TEST=FLEMING(1,0)} in
 \verb{PROC LIFETEST}, \emph{not} SAS \code{TEST=PETO}.
-}}
+}
+
+The weights decide which event times count most, so with non-proportional
+hazards the weighted and the unweighted test can lead to different
+conclusions.}
 
 \item{na_action}{A function that handles missing values, passed to the
 \code{na.action} argument of \code{\link[survival:survdiff]{survival::survdiff()}}. The default
