@@ -21,7 +21,10 @@ Imports:
     broom,
     cli,
     purrr,
-    rlang (>= 1.2.0)
+    rlang (>= 1.2.0),
+    survival,
+    tibble,
+    tidyselect
 Suggests: 
     haven,
     modeldata,
