@@ -76,6 +76,13 @@ check_time <- function(
         call = call
       )
     }
+    if (any(is.infinite(x))) {
+      cli::cli_abort(
+        "{.arg {arg}} can't contain infinite values.",
+        ...,
+        call = call
+      )
+    }
     return(invisible(NULL))
   }
   rlang::stop_input_type(x, "a numeric vector", ..., arg = arg, call = call)
