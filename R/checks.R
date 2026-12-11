@@ -139,3 +139,26 @@ check_grouping <- function(
   }
   invisible(NULL)
 }
+
+# `labels` are what the user wrote for the columns of `x`, e.g. `AVAL` or
+# `CNSR == 0`.
+check_no_missing <- function(x, labels, call = rlang::caller_env()) {
+  num_missing <- purrr::map_int(x, \(col) sum(is.na(col)))
+  if (all(num_missing == 0)) {
+    return(invisible(NULL))
+  }
+  details <- purrr::map2_chr(
+    labels[num_missing > 0],
+    num_missing[num_missing > 0],
+    \(label, n) cli::format_inline("{.code {label}} has {n} missing value{?s}.")
+  )
+  cli::cli_abort(
+    c(
+      "The analysis variables can't contain missing values with
+       {.code na_rm = FALSE}.",
+      rlang::set_names(details, "x"),
+      "i" = "Use {.code na_rm = TRUE} to remove the rows with missing values."
+    ),
+    call = call
+  )
+}

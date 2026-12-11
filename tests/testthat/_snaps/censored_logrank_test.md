@@ -39,13 +39,16 @@
       Warning:
       The test of "Experimental" vs. "Control" can't be computed: no events happened while both arms were at risk.
 
-# censored_logrank_test() passes `na_action` on
+# censored_logrank_test() errors on missing values with `na_rm = FALSE`
 
     Code
-      censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, na_action = stats::na.fail)
+      censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, na_rm = FALSE)
     Condition
-      Error in `na.fail.default()`:
-      ! missing values in object
+      Error in `censored_logrank_test()`:
+      ! The analysis variables can't contain missing values with `na_rm = FALSE`.
+      x `AVAL` has 1 missing value.
+      x `TRT01P` has 2 missing values.
+      i Use `na_rm = TRUE` to remove the rows with missing values.
 
 # censored_logrank_test() warns when `event` is `CNSR`
 
@@ -158,10 +161,10 @@
 ---
 
     Code
-      censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, na_action = "omit")
+      censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, na_rm = "yes")
     Condition
       Error in `censored_logrank_test()`:
-      ! `na_action` must be a function, not the string "omit".
+      ! `na_rm` must be `TRUE` or `FALSE`, not the string "yes".
 
 # censored_logrank_test() print method
 
@@ -188,7 +191,7 @@
       -- R Code template -------------------------------------------------------------
     Output
       survival::survdiff(Surv(AVAL, CNSR == 0) ~ TRT01P, data = adtte, 
-          na.action = stats::na.omit, rho = 0)
+          rho = 0)
     Message
       
       -- SAS Code template -----------------------------------------------------------
@@ -206,7 +209,7 @@
       -- R Code template -------------------------------------------------------------
     Output
       survival::survdiff(Surv(AVAL, EVENT) ~ TRT01P, data = adtte, 
-          na.action = stats::na.omit, rho = 0)
+          rho = 0)
     Message
       
       -- SAS Code template -----------------------------------------------------------
@@ -224,7 +227,7 @@
       -- R Code template -------------------------------------------------------------
     Output
       survival::survdiff(Surv(AVAL, STATUS) ~ TRT01P, data = adtte, 
-          na.action = stats::na.omit, rho = 0)
+          rho = 0)
     Message
       
       -- SAS Code template -----------------------------------------------------------
@@ -243,7 +246,7 @@
       -- R Code template -------------------------------------------------------------
     Output
       survival::survdiff(Surv(AVAL/30, CNSR == 0) ~ TRT01P + strata(STRAT1, 
-          STRAT2), data = adtte, na.action = stats::na.omit, rho = 1)
+          STRAT2), data = adtte, rho = 1)
     Message
       
       -- SAS Code template -----------------------------------------------------------
@@ -262,11 +265,11 @@
     Output
       survival::survdiff(Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1), 
           data = adtte3, subset = TRT01P %in% c("Control", "Low dose"), 
-          na.action = stats::na.omit, rho = 0)
+          rho = 0)
       
       survival::survdiff(Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1), 
           data = adtte3, subset = TRT01P %in% c("Control", "High dose"), 
-          na.action = stats::na.omit, rho = 0)
+          rho = 0)
     Message
       
       -- SAS Code template -----------------------------------------------------------

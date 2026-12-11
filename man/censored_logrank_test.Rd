@@ -14,7 +14,7 @@ censored_logrank_test(
   reference_level = NULL,
   alternative = c("two_sided", "lesser", "greater"),
   weights = c("log_rank", "peto_peto"),
-  na_action = stats::na.omit
+  na_rm = TRUE
 )
 }
 \arguments{
@@ -63,10 +63,10 @@ The weights decide which event times count most, so with non-proportional
 hazards the weighted and the unweighted test can lead to different
 conclusions.}
 
-\item{na_action}{A function that handles missing values, passed to the
-\code{na.action} argument of \code{\link[survival:survdiff]{survival::survdiff()}}. The default
-\code{\link[stats:na.omit]{stats::na.omit()}} removes incomplete rows, no matter what the global
-\code{na.action} option is.}
+\item{na_rm}{A single logical. If \code{TRUE} (the default), rows with missing
+values in \code{time}, \code{event}, \code{group}, or \code{strata} are removed, and their
+number is reported. Missing values in other columns of \code{data} don't
+matter. If \code{FALSE}, missing values in these variables are an error.}
 }
 \value{
 An object with classes \code{"censored_logrank_test"} and

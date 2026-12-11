@@ -40,10 +40,10 @@
 #'   The weights decide which event times count most, so with non-proportional
 #'   hazards the weighted and the unweighted test can lead to different
 #'   conclusions.
-#' @param na_action A function that handles missing values, passed to the
-#'   `na.action` argument of [survival::survdiff()]. The default
-#'   [stats::na.omit()] removes incomplete rows, no matter what the global
-#'   `na.action` option is.
+#' @param na_rm A single logical. If `TRUE` (the default), rows with missing
+#'   values in `time`, `event`, `group`, or `strata` are removed, and their
+#'   number is reported. Missing values in other columns of `data` don't
+#'   matter. If `FALSE`, missing values in these variables are an error.
 #'
 #' @details
 #' ## ADaM data
@@ -84,7 +84,7 @@ censored_logrank_test <- function(
   reference_level = NULL,
   alternative = c("two_sided", "lesser", "greater"),
   weights = c("log_rank", "peto_peto"),
-  na_action = stats::na.omit
+  na_rm = TRUE
 ) {
   rlang::check_installed("survival")
   # Capture the expressions before the arguments are evaluated.
@@ -93,24 +93,29 @@ censored_logrank_test <- function(
   event_quo <- rlang::enquo(event)
   group_quo <- rlang::enquo(group)
   strata_quo <- rlang::enquo(strata)
-  na_action_expr <- rlang::enexpr(na_action)
 
   rlang::check_dots_empty()
   rlang::check_data_frame(data)
   alternative <- rlang::arg_match(alternative)
   weights <- rlang::arg_match(weights)
   rho <- switch(weights, log_rank = 0, peto_peto = 1)
-  check_function(na_action)
+  rlang::check_bool(na_rm)
+
+  # What the user wrote, e.g. `AVAL` or `CNSR == 0`, for error messages.
+  labels <- purrr::map_chr(
+    list(time = time_quo, event = event_quo, group = group_quo),
+    rlang::as_label
+  )
 
   time <- rlang::eval_tidy(time_quo, data)
-  check_time(time, rlang::as_label(time_quo))
-  check_one_per_row(time, nrow(data), rlang::as_label(time_quo))
+  check_time(time, labels[["time"]])
+  check_one_per_row(time, nrow(data), labels[["time"]])
   event <- rlang::eval_tidy(event_quo, data)
-  check_event(event, rlang::as_label(event_quo))
-  check_one_per_row(event, nrow(data), rlang::as_label(event_quo))
+  check_event(event, labels[["event"]])
+  check_one_per_row(event, nrow(data), labels[["event"]])
   group <- rlang::eval_tidy(group_quo, data)
-  check_grouping(group, rlang::as_label(group_quo))
-  check_one_per_row(group, nrow(data), rlang::as_label(group_quo))
+  check_grouping(group, labels[["group"]])
+  check_one_per_row(group, nrow(data), labels[["group"]])
   strata <- names(tidyselect::eval_select(strata_quo, data))
   for (col in strata) {
     check_grouping(data[[col]], col, arg = "strata")
@@ -128,15 +133,19 @@ censored_logrank_test <- function(
   arms_in_data <- levels(factor(group))
   reference_level <- check_level(reference_level, factor(group))
 
-  # `survdiff()` applies `na_action` itself. Apply it here too, for the counts
-  # and the levels of `group`.
-  analysis <- na_action(data.frame(
+  # The analysis data has only the variables of the analysis, so that missing
+  # values elsewhere in `data` don't remove rows.
+  analysis <- data.frame(
     .time = time,
     .event = event,
     .group = group,
     data[strata],
     check.names = FALSE
-  ))
+  )
+  if (!na_rm) {
+    check_no_missing(analysis, c(labels, strata))
+  }
+  analysis <- analysis[stats::complete.cases(analysis), , drop = FALSE]
   time <- analysis$.time
   event <- analysis$.event
   group <- factor(analysis$.group)
@@ -234,7 +243,6 @@ censored_logrank_test <- function(
       formula_expr,
       data = data_expr,
       !!!subset_expr,
-      na.action = na_action_expr,
       rho = rho
     )
     # Hold back the warnings from `survdiff()` until we know whether the test
@@ -248,7 +256,6 @@ censored_logrank_test <- function(
         formula,
         data = analysis,
         !!!subset,
-        na.action = na_action,
         rho = rho
       )),
       warning = function(cnd) {
