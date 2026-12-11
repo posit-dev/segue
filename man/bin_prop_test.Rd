@@ -46,7 +46,7 @@ An object with classes \code{"bin_prop_test"} and \code{"segue_object"} with
 elements
 \itemize{
 \item \code{code}: contains code in R and SAS for \code{\link[=translate]{translate()}}.
-\item \code{results}: the results,
+\item \code{results}: a list with the results,
 \item \code{data_characteristics}: characteristics of the data.
 \item \code{options}: records options that were used by the function.
 }
@@ -83,7 +83,7 @@ x)}{P(X <= x)} and \eqn{P(X \ge x)}{P(X >= x)}.
 \code{XPR_BIN}, and leaves the other variable missing.
 }
 \enumerate{
-\item Two-sided p-values.
+\item Two-sided p-values.\
 }
 \itemize{
 \item \code{\link[=binom.test]{binom.test()}} uses the “minlike” method (short for

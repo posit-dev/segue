@@ -14,7 +14,18 @@ test_that("translate() shows SAS code when it is available", {
 })
 
 test_that("translate() skips missing code", {
-  res <- new_segue(code = list(r = NULL, sas = list()))
+  res <- new_segue(code = list(r = list(), sas = list()))
+  expect_snapshot(translate(res))
+})
+
+test_that("translate() shows several R calls and SAS procs", {
+  res <- new_segue(
+    code = list(
+      r = list(quote(f(x)), quote(g(y))),
+      sas = list(list(proc = "freq"), list(proc = "means"))
+    ),
+    results = list("result of f(x)", "result of g(y)")
+  )
   expect_snapshot(translate(res))
 })
 
