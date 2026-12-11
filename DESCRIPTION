@@ -23,7 +23,7 @@ Imports:
     purrr,
     rlang (>= 1.2.0)
 Suggests: 
-    haven,
+    haven (>= 2.6.0),
     modeldata,
     spelling,
     testthat (>= 3.0.0)
