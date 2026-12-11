@@ -1,0 +1,349 @@
+#' Log-Rank Test for Censored Outcomes
+#'
+#' Compares the survival of each treatment arm with a reference arm, using a
+#' log-rank test. This is a wrapper around [survival::survdiff()] that takes a
+#' data frame and its columns.
+#'
+#' With more than two arms, each arm is compared with the reference arm in a
+#' separate test that uses only the rows of those two arms. The p-values are
+#' not adjusted for multiple comparisons.
+#'
+#' @param data A data frame.
+#' @param time <[`data-masking`][rlang::args_data_masking]> The time to event
+#'   or censoring, e.g. `AVAL`.
+#' @param event <[`data-masking`][rlang::args_data_masking]> A logical
+#'   expression that is `TRUE` for events and `FALSE` for censored
+#'   observations, e.g. `CNSR == 0`.
+#' @param group <[`data-masking`][rlang::args_data_masking]> The treatment
+#'   group, e.g. `TRT01P`.
+#' @param ... Not currently used.
+#' @param strata <[`tidy-select`][tidyselect::language]> Columns that define
+#'   the strata, e.g. `c(STRAT1, STRAT2)`. The default `NULL` gives an
+#'   unstratified test.
+#' @param reference_level A single string: the level of `group` that the other
+#'   arms are compared against. The default `NULL` uses the first level.
+#' @param alternative The alternative hypothesis, one of:
+#'   - `"two_sided"`: the arm and the reference arm differ.
+#'   - `"lesser"`: the arm has fewer events than expected (O - E < 0), i.e. a
+#'     lower hazard than the reference arm under proportional hazards.
+#'   - `"greater"`: the arm has more events than expected (O - E > 0), i.e. a
+#'     higher hazard than the reference arm under proportional hazards.
+#' @param weights The weights for the event times, one of:
+#'   - `"log_rank"`: equal weights, the standard log-rank test
+#'     (`survdiff(rho = 0)`).
+#'   - `"peto_peto"`: weights by the Kaplan-Meier estimate of survival, which
+#'     emphasizes early differences (`survdiff(rho = 1)`). This is the
+#'     Fleming-Harrington G(1, 0) test, i.e. SAS `TEST=FLEMING(1,0)` in
+#'     `PROC LIFETEST`, *not* SAS `TEST=PETO`.
+#'
+#'   The weights decide which event times count most, so with non-proportional
+#'   hazards the weighted and the unweighted test can lead to different
+#'   conclusions.
+#' @param na_action A function that handles missing values, passed to the
+#'   `na.action` argument of [survival::survdiff()]. The default
+#'   [stats::na.omit()] removes incomplete rows, no matter what the global
+#'   `na.action` option is.
+#'
+#' @return An object with classes `"censored_logrank_test"` and
+#'   `"segue_object"` with elements
+#'   - `code`: contains code in R and SAS for [translate()].
+#'   - `results`: a list with the [survival::survdiff()] result of each
+#'     comparison. [tidy()] turns them into a tibble with one row per
+#'     comparison and the columns:
+#'     - `group`: the arm that is compared with the reference arm.
+#'     - `reference_level`: the reference arm.
+#'     - `o_minus_e`: the observed minus the expected number of events (with
+#'       weights, if any) in the arm `group`, summed over the strata.
+#'     - `variance`: the variance of `o_minus_e`.
+#'     - `statistic`: the z statistic, `o_minus_e / sqrt(variance)`.
+#'     - `p.value`: the p-value for `alternative`.
+#'
+#'     `o_minus_e` and `statistic` are for the arm `group`, not for the
+#'     reference arm. A negative value means that the arm had fewer events than
+#'     expected, i.e. a lower hazard than the reference arm, which is the
+#'     direction that `alternative = "lesser"` tests.
+#'   - `data_characteristics`: characteristics of the data.
+#'   - `options`: records options that were used by the function.
+#' @seealso [survival::survdiff()]
+#' @export
+censored_logrank_test <- function(
+  data,
+  time,
+  event,
+  group,
+  ...,
+  strata = NULL,
+  reference_level = NULL,
+  alternative = c("two_sided", "lesser", "greater"),
+  weights = c("log_rank", "peto_peto"),
+  na_action = stats::na.omit
+) {
+  # Capture the expressions before the arguments are evaluated.
+  data_expr <- rlang::enexpr(data)
+  time_quo <- rlang::enquo(time)
+  event_quo <- rlang::enquo(event)
+  group_quo <- rlang::enquo(group)
+  strata_quo <- rlang::enquo(strata)
+  na_action_expr <- rlang::enexpr(na_action)
+
+  rlang::check_dots_empty()
+  rlang::check_data_frame(data)
+  alternative <- rlang::arg_match(alternative)
+  weights <- rlang::arg_match(weights)
+  rho <- switch(weights, log_rank = 0, peto_peto = 1)
+  check_function(na_action)
+
+  time <- rlang::eval_tidy(time_quo, data)
+  check_time(time)
+  check_one_per_row(time, nrow(data))
+  event <- rlang::eval_tidy(event_quo, data)
+  check_event(event)
+  check_one_per_row(event, nrow(data))
+  group <- rlang::eval_tidy(group_quo, data)
+  check_group(group)
+  check_one_per_row(group, nrow(data))
+  strata <- names(tidyselect::eval_select(strata_quo, data))
+
+  # The reference arm comes from the arms in the data, so that missing values
+  # can't change it.
+  arms_in_data <- levels(factor(group))
+  reference_level <- check_level(reference_level, factor(group))
+
+  # `survdiff()` applies `na_action` itself. Apply it here too, for the counts
+  # and the levels of `group`.
+  analysis <- na_action(data.frame(
+    .time = time,
+    .event = event,
+    .group = group,
+    data[strata],
+    check.names = FALSE
+  ))
+  time <- analysis$.time
+  event <- analysis$.event
+  group <- factor(analysis$.group)
+
+  dropped_arms <- setdiff(arms_in_data, levels(group))
+  if (reference_level %in% dropped_arms) {
+    cli::cli_abort(
+      "The reference arm {.val {reference_level}} has no rows without missing
+       values."
+    )
+  }
+  if (length(dropped_arms) > 0) {
+    cli::cli_warn(
+      "{cli::qty(dropped_arms)}The arm{?s} {.val {dropped_arms}} {?has/have} no
+       rows without missing values and {?is/are} not compared with the
+       reference arm."
+    )
+  }
+  if (nlevels(group) < 2) {
+    cli::cli_abort(
+      "{.arg group} must have at least two groups with complete data, not
+       {nlevels(group)}."
+    )
+  }
+
+  # ----------------------------------------------------------------------------
+  # The R code shows the user's expressions and the data by its expression,
+  # e.g. `data = adtte`. The evaluated call uses the columns in `analysis`
+  # instead, so that the expressions aren't evaluated again, outside of the
+  # data mask (where e.g. the `.data` pronoun doesn't exist).
+
+  time_expr <- rlang::quo_get_expr(time_quo)
+  event_expr <- rlang::quo_get_expr(event_quo)
+  group_expr <- rlang::quo_get_expr(group_quo)
+
+  rhs_expr <- group_expr
+  rhs <- quote(.group)
+  if (length(strata) > 0) {
+    strata_term <- rlang::call2("strata", !!!rlang::syms(strata))
+    rhs_expr <- rlang::expr(!!rhs_expr + !!strata_term)
+    rhs <- rlang::expr(.group + !!strata_term)
+  }
+  formula_expr <- rlang::expr(Surv(!!time_expr, !!event_expr) ~ !!rhs_expr)
+  formula_env <- rlang::env(
+    rlang::base_env(),
+    Surv = survival::Surv,
+    strata = survival::strata
+  )
+  formula <- rlang::new_formula(
+    quote(Surv(.time, .event)),
+    rhs,
+    env = formula_env
+  )
+
+  # SAS code for PROC LIFETEST. Expressions that aren't a single column get a
+  # placeholder, such as `&time`.
+  sas_group <- sas_column(group_expr, "&group")
+  sas_censor <- if (rlang::is_symbol(event_expr)) {
+    paste0(rlang::as_string(event_expr), "(0)")
+  } else {
+    "&censor(&censor_values)"
+  }
+  sas_test <- switch(weights, log_rank = "logrank", peto_peto = "fleming(1,0)")
+  sas_strata <- if (length(strata) > 0) {
+    c(strata, "/", paste0("group=", sas_group))
+  } else {
+    c(sas_group, "/")
+  }
+  code_sas <- list(
+    proc = "lifetest",
+    data = sas_column(data_expr, "&dsn"),
+    time = paste0(
+      sas_column(time_expr, "&time"),
+      "*",
+      sas_censor
+    ),
+    strata = c(sas_strata, paste0("test=", sas_test))
+  )
+
+  # Each arm is compared against the reference arm. With more than two arms,
+  # each comparison uses only the rows of those two arms.
+  arms <- setdiff(levels(group), reference_level)
+
+  compare_arm <- function(arm) {
+    subset_expr <- NULL
+    subset <- NULL
+    if (length(arms) > 1) {
+      arm_levels <- rlang::call2("c", reference_level, arm)
+      subset_expr <- list(subset = rlang::expr(!!group_expr %in% !!arm_levels))
+      subset <- list(subset = rlang::expr(.group %in% !!arm_levels))
+    }
+    code_r <- rlang::call2(
+      "survdiff",
+      .ns = "survival",
+      formula_expr,
+      data = data_expr,
+      !!!subset_expr,
+      na.action = na_action_expr,
+      rho = rho
+    )
+    # Hold back the warnings from `survdiff()` until we know whether the test
+    # can be computed. If it can't, `survdiff()` warns about its NaN p-value,
+    # and we give our own warning instead.
+    survdiff_warnings <- list()
+    fit <- withCallingHandlers(
+      rlang::eval_bare(rlang::call2(
+        "survdiff",
+        .ns = "survival",
+        formula,
+        data = analysis,
+        !!!subset,
+        na.action = na_action,
+        rho = rho
+      )),
+      warning = function(cnd) {
+        survdiff_warnings <<- c(survdiff_warnings, list(cnd))
+        invokeRestart("muffleWarning")
+      }
+    )
+    fit$call <- code_r
+
+    if (length(arms) > 1) {
+      code_sas$where <- paste0(
+        sas_group,
+        " in (",
+        paste0("\"", c(reference_level, arm), "\"", collapse = ", "),
+        ")"
+      )
+    }
+
+    if (logrank_test_row(fit, reference_level)$variance > 0) {
+      purrr::walk(survdiff_warnings, warning)
+    } else {
+      cli::cli_warn(
+        "The test of {.val {arm}} vs. {.val {reference_level}} can't be
+         computed: no events happened while both arms were at risk."
+      )
+    }
+    list(fit = fit, code_r = code_r, code_sas = code_sas)
+  }
+  comparisons <- purrr::map(arms, compare_arm)
+
+  # ----------------------------------------------------------------------------
+
+  new_segue(
+    code = list(
+      r = purrr::map(comparisons, "code_r"),
+      sas = purrr::map(comparisons, "code_sas")
+    ),
+    results = purrr::map(comparisons, "fit"),
+    options = list(
+      alternative = alternative,
+      weights = weights,
+      reference_level = reference_level,
+      strata = strata
+    ),
+    data_characteristics = list(
+      missing = nrow(data) - length(time),
+      total = length(time),
+      events = purrr::map_int(split(event, group), sum)
+    ),
+    classes = "censored_logrank_test"
+  )
+}
+
+#' @export
+tidy.censored_logrank_test <- function(x, ...) {
+  reference_level <- x$options$reference_level
+  tests <- purrr::map(x$results, \(fit) logrank_test_row(fit, reference_level))
+  tests <- purrr::list_rbind(tests)
+  tests$statistic <- tests$o_minus_e / sqrt(tests$variance)
+  tests$statistic[tests$variance == 0] <- NA
+  tests$p.value <- switch(
+    x$options$alternative,
+    two_sided = 2 * stats::pnorm(-abs(tests$statistic)),
+    lesser = stats::pnorm(tests$statistic),
+    greater = stats::pnorm(tests$statistic, lower.tail = FALSE)
+  )
+  tests
+}
+
+# O - E and its variance for the arm that a `survdiff()` fit of two arms
+# compares with the reference arm. With strata, `obs` and `exp` have one column
+# per stratum.
+logrank_test_row <- function(fit, reference_level) {
+  # `survdiff()` names the arms `.group=<level>`, after the column of the
+  # analysis data.
+  arms <- sub("^\\.group=", "", names(fit$n))
+  k <- which(arms != reference_level)
+  tibble::tibble(
+    group = arms[k],
+    reference_level = reference_level,
+    o_minus_e = rowSums(as.matrix(fit$obs - fit$exp))[k],
+    variance = fit$var[k, k]
+  )
+}
+
+#' @export
+print.censored_logrank_test <- function(x, ...) {
+  test <- switch(
+    x$options$weights,
+    log_rank = "Log-rank test",
+    peto_peto = "Peto-Peto test"
+  )
+  sides <- switch(
+    x$options$alternative,
+    two_sided = "two-sided",
+    lesser = "one-sided, lesser",
+    greater = "one-sided, greater"
+  )
+  details <- paste(
+    c(if (length(x$options$strata) > 0) "stratified", sides),
+    collapse = ", "
+  )
+  cli::cli_inform(
+    "{test} ({details}), reference: {x$options$reference_level}"
+  )
+  report_missing_simple(x)
+  invisible(x)
+}
+
+# The column name for SAS code, or a placeholder if `expr` isn't a column.
+sas_column <- function(expr, placeholder) {
+  if (rlang::is_symbol(expr)) {
+    rlang::as_string(expr)
+  } else {
+    placeholder
+  }
+}
