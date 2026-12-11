@@ -47,9 +47,9 @@
 #' @return An object with classes `"censored_logrank_test"` and
 #'   `"segue_object"` with elements
 #'   - `code`: contains code in R and SAS for [translate()].
-#'   - `results`: a list with `tests`, a tibble with one row per comparison,
-#'     and `fits`, the [survival::survdiff()] results. The columns of `tests`
-#'     are:
+#'   - `results`: a list with the [survival::survdiff()] result of each
+#'     comparison. [tidy()] turns them into a tibble with one row per
+#'     comparison and the columns:
 #'     - `group`: the arm that is compared with the reference arm.
 #'     - `reference_level`: the reference arm.
 #'     - `o_minus_e`: the observed minus the expected number of events (with
@@ -248,17 +248,7 @@ censored_logrank_test <- function(
       )
     }
 
-    # `survdiff()` drops the other arms and keeps the order of the levels.
-    # With strata, `obs` and `exp` have one column per stratum.
-    k <- match(arm, intersect(levels(group), c(reference_level, arm)))
-    row <- tibble::tibble(
-      group = arm,
-      reference_level = reference_level,
-      o_minus_e = rowSums(as.matrix(fit$obs - fit$exp))[k],
-      variance = fit$var[k, k]
-    )
-
-    if (row$variance > 0) {
+    if (logrank_test_row(fit, reference_level)$variance > 0) {
       purrr::walk(survdiff_warnings, warning)
     } else {
       cli::cli_warn(
@@ -266,28 +256,18 @@ censored_logrank_test <- function(
          computed: no events happened while both arms were at risk."
       )
     }
-    list(fit = fit, code_r = code_r, code_sas = code_sas, row = row)
+    list(fit = fit, code_r = code_r, code_sas = code_sas)
   }
   comparisons <- purrr::map(arms, compare_arm)
 
   # ----------------------------------------------------------------------------
-
-  tests <- purrr::list_rbind(purrr::map(comparisons, "row"))
-  tests$statistic <- tests$o_minus_e / sqrt(tests$variance)
-  tests$statistic[tests$variance == 0] <- NA
-  tests$p.value <- switch(
-    alternative,
-    two_sided = 2 * stats::pnorm(-abs(tests$statistic)),
-    lesser = stats::pnorm(tests$statistic),
-    greater = stats::pnorm(tests$statistic, lower.tail = FALSE)
-  )
 
   new_segue(
     code = list(
       r = purrr::map(comparisons, "code_r"),
       sas = purrr::map(comparisons, "code_sas")
     ),
-    results = list(tests = tests, fits = purrr::map(comparisons, "fit")),
+    results = purrr::map(comparisons, "fit"),
     options = list(
       alternative = alternative,
       weights = weights,
@@ -305,7 +285,34 @@ censored_logrank_test <- function(
 
 #' @export
 tidy.censored_logrank_test <- function(x, ...) {
-  x$results$tests
+  reference_level <- x$options$reference_level
+  tests <- purrr::map(x$results, \(fit) logrank_test_row(fit, reference_level))
+  tests <- purrr::list_rbind(tests)
+  tests$statistic <- tests$o_minus_e / sqrt(tests$variance)
+  tests$statistic[tests$variance == 0] <- NA
+  tests$p.value <- switch(
+    x$options$alternative,
+    two_sided = 2 * stats::pnorm(-abs(tests$statistic)),
+    lesser = stats::pnorm(tests$statistic),
+    greater = stats::pnorm(tests$statistic, lower.tail = FALSE)
+  )
+  tests
+}
+
+# O - E and its variance for the arm that a `survdiff()` fit of two arms
+# compares with the reference arm. With strata, `obs` and `exp` have one column
+# per stratum.
+logrank_test_row <- function(fit, reference_level) {
+  # `survdiff()` names the arms `.group=<level>`, after the column of the
+  # analysis data.
+  arms <- sub("^\\.group=", "", names(fit$n))
+  k <- which(arms != reference_level)
+  tibble::tibble(
+    group = arms[k],
+    reference_level = reference_level,
+    o_minus_e = rowSums(as.matrix(fit$obs - fit$exp))[k],
+    variance = fit$var[k, k]
+  )
 }
 
 #' @export
