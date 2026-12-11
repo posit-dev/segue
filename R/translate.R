@@ -28,15 +28,25 @@ translate.default <- function(x, ...) {
 translate.segue_object <- function(x, ...) {
   rlang::check_dots_empty()
   cli::cli_rule("R Code template")
-  if (!is.null(x$code$r)) {
-    print(x$code$r)
+  if (length(x$code$r) > 0) {
+    for (i in seq_along(x$code$r)) {
+      if (i > 1) {
+        cat("\n")
+      }
+      print(x$code$r[[i]])
+    }
   } else {
     cli::cli_text("No known R equivalent")
   }
   cli::cli_text("")
   cli::cli_rule("SAS Code template")
   if (length(x$code$sas) > 0) {
-    print(rlang::exec("sas_proc", !!!x$code$sas))
+    for (i in seq_along(x$code$sas)) {
+      if (i > 1) {
+        cat("\n")
+      }
+      print(rlang::exec("sas_proc", !!!x$code$sas[[i]]))
+    }
   } else {
     cli::cli_text("No known SAS equivalent")
   }
