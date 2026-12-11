@@ -1,4 +1,5 @@
 test_that("censored_logrank_test() matches survdiff() for two arms", {
+  skip_if_not_installed("survival")
   adtte <- simulate_adtte()
   res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
   fit <- survival::survdiff(
@@ -31,6 +32,7 @@ test_that("censored_logrank_test() matches survdiff() for two arms", {
 })
 
 test_that("censored_logrank_test() supports the `.data` and `.env` pronouns", {
+  skip_if_not_installed("survival")
   adtte <- simulate_adtte()
   event_code <- 0
   res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, strata = STRAT1)
@@ -46,6 +48,7 @@ test_that("censored_logrank_test() supports the `.data` and `.env` pronouns", {
 })
 
 test_that("censored_logrank_test() matches survdiff() with strata", {
+  skip_if_not_installed("survival")
   adtte <- simulate_adtte()
   res <- censored_logrank_test(
     adtte,
@@ -82,6 +85,7 @@ test_that("censored_logrank_test() matches survdiff() with strata", {
 })
 
 test_that("censored_logrank_test() selects strata with tidyselect", {
+  skip_if_not_installed("survival")
   adtte <- simulate_adtte()
   res_c <- censored_logrank_test(
     adtte,
@@ -103,6 +107,7 @@ test_that("censored_logrank_test() selects strata with tidyselect", {
 })
 
 test_that("censored_logrank_test() computes one-sided p-values from z", {
+  skip_if_not_installed("survival")
   adtte <- simulate_adtte()
   two_sided <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
   lesser <- censored_logrank_test(
@@ -132,6 +137,7 @@ test_that("censored_logrank_test() computes one-sided p-values from z", {
 })
 
 test_that("censored_logrank_test() compares against `reference_level`", {
+  skip_if_not_installed("survival")
   adtte <- simulate_adtte()
   res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
   res_flipped <- censored_logrank_test(
@@ -157,6 +163,7 @@ test_that("censored_logrank_test() compares against `reference_level`", {
 })
 
 test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
+  skip_if_not_installed("survival")
   adtte <- simulate_adtte()
   res <- censored_logrank_test(
     adtte,
@@ -189,6 +196,7 @@ test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
 })
 
 test_that("censored_logrank_test() compares each arm against the reference", {
+  skip_if_not_installed("survival")
   adtte3 <- simulate_adtte3()
   res <- censored_logrank_test(
     adtte3,
@@ -242,6 +250,7 @@ test_that("censored_logrank_test() compares each arm against the reference", {
 })
 
 test_that("censored_logrank_test() handles a reference arm that isn't first", {
+  skip_if_not_installed("survival")
   adtte3 <- simulate_adtte3()
   res <- censored_logrank_test(
     adtte3,
@@ -264,6 +273,7 @@ test_that("censored_logrank_test() handles a reference arm that isn't first", {
 })
 
 test_that("censored_logrank_test() returns a segue object", {
+  skip_if_not_installed("survival")
   adtte <- simulate_adtte()
   res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
 
@@ -300,6 +310,7 @@ test_that("censored_logrank_test() returns a segue object", {
 })
 
 test_that("censored_logrank_test() drops and counts missing values", {
+  skip_if_not_installed("survival")
   adtte <- simulate_adtte()
   adtte$AVAL[1] <- NA
   adtte$CNSR[2] <- NA
@@ -329,6 +340,7 @@ test_that("censored_logrank_test() drops and counts missing values", {
 })
 
 test_that("censored_logrank_test() warns about arms without complete rows", {
+  skip_if_not_installed("survival")
   adtte3 <- simulate_adtte3()
   adtte3$STRAT1[adtte3$TRT01P == "High dose"] <- NA
 
@@ -355,6 +367,7 @@ test_that("censored_logrank_test() warns about arms without complete rows", {
 })
 
 test_that("censored_logrank_test() errors if the reference arm has no complete rows", {
+  skip_if_not_installed("survival")
   adtte3 <- simulate_adtte3()
   adtte3$STRAT1[adtte3$TRT01P == "Control"] <- NA
 
@@ -376,6 +389,7 @@ test_that("censored_logrank_test() errors if the reference arm has no complete r
 })
 
 test_that("censored_logrank_test() returns NA if a test can't be computed", {
+  skip_if_not_installed("survival")
   no_events <- simulate_adtte()
   no_events$CNSR <- 1
   expect_snapshot(
@@ -398,6 +412,7 @@ test_that("censored_logrank_test() returns NA if a test can't be computed", {
 })
 
 test_that("censored_logrank_test() ignores the global na.action option", {
+  skip_if_not_installed("survival")
   adtte <- simulate_adtte()
   adtte$AVAL[1] <- NA
   rlang::local_options(na.action = "na.fail")
@@ -411,6 +426,7 @@ test_that("censored_logrank_test() ignores the global na.action option", {
 })
 
 test_that("censored_logrank_test() passes `na_action` on", {
+  skip_if_not_installed("survival")
   adtte <- simulate_adtte()
   res <- censored_logrank_test(
     adtte,
@@ -438,6 +454,7 @@ test_that("censored_logrank_test() passes `na_action` on", {
 })
 
 test_that("censored_logrank_test() validates inputs", {
+  skip_if_not_installed("survival")
   adtte <- simulate_adtte()
 
   expect_snapshot(
@@ -512,6 +529,7 @@ test_that("censored_logrank_test() validates inputs", {
 })
 
 test_that("censored_logrank_test() print method", {
+  skip_if_not_installed("survival")
   adtte <- simulate_adtte()
   expect_snapshot(
     res <- print(censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P))
@@ -533,6 +551,7 @@ test_that("censored_logrank_test() print method", {
 })
 
 test_that("censored_logrank_test() shows R and SAS code", {
+  skip_if_not_installed("survival")
   adtte <- simulate_adtte()
   adtte$EVENT <- adtte$CNSR == 0
 

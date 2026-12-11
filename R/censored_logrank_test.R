@@ -78,6 +78,7 @@ censored_logrank_test <- function(
   weights = c("log_rank", "peto_peto"),
   na_action = stats::na.omit
 ) {
+  rlang::check_installed("survival")
   # Capture the expressions before the arguments are evaluated.
   data_expr <- rlang::enexpr(data)
   time_quo <- rlang::enquo(time)
