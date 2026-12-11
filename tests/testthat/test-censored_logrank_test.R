@@ -76,7 +76,7 @@ test_that("censored_logrank_test() matches survdiff() with strata", {
     list(quote(
       survival::survdiff(
         Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1, STRAT2),
-        data = adtte,
+        data = data,
         rho = 0
       )
     ))
@@ -186,7 +186,7 @@ test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
     list(quote(
       survival::survdiff(
         Surv(AVAL, CNSR == 0) ~ TRT01P,
-        data = adtte,
+        data = data,
         rho = 1
       )
     ))
@@ -231,13 +231,13 @@ test_that("censored_logrank_test() compares each arm against the reference", {
     list(
       quote(survival::survdiff(
         Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1),
-        data = adtte3,
+        data = data,
         subset = TRT01P %in% c("Control", "Low dose"),
         rho = 0
       )),
       quote(survival::survdiff(
         Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1),
-        data = adtte3,
+        data = data,
         subset = TRT01P %in% c("Control", "High dose"),
         rho = 0
       ))
@@ -296,7 +296,7 @@ test_that("censored_logrank_test() returns a segue object", {
     list(quote(
       survival::survdiff(
         Surv(AVAL, CNSR == 0) ~ TRT01P,
-        data = adtte,
+        data = data,
         rho = 0
       )
     ))

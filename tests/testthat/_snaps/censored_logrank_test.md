@@ -190,13 +190,13 @@
     Message
       -- R Code template -------------------------------------------------------------
     Output
-      survival::survdiff(Surv(AVAL, CNSR == 0) ~ TRT01P, data = adtte, 
+      survival::survdiff(Surv(AVAL, CNSR == 0) ~ TRT01P, data = data, 
           rho = 0)
     Message
       
       -- SAS Code template -----------------------------------------------------------
     Output
-      proc lifetest data=adtte;
+      proc lifetest data=&dsn;
         time AVAL*&censor(&censor_values);
         strata TRT01P / test=logrank;
       run;
@@ -208,13 +208,12 @@
     Message
       -- R Code template -------------------------------------------------------------
     Output
-      survival::survdiff(Surv(AVAL, EVENT) ~ TRT01P, data = adtte, 
-          rho = 0)
+      survival::survdiff(Surv(AVAL, EVENT) ~ TRT01P, data = data, rho = 0)
     Message
       
       -- SAS Code template -----------------------------------------------------------
     Output
-      proc lifetest data=adtte;
+      proc lifetest data=&dsn;
         time AVAL*EVENT(0);
         strata TRT01P / test=logrank;
       run;
@@ -226,13 +225,13 @@
     Message
       -- R Code template -------------------------------------------------------------
     Output
-      survival::survdiff(Surv(AVAL, STATUS) ~ TRT01P, data = adtte, 
+      survival::survdiff(Surv(AVAL, STATUS) ~ TRT01P, data = data, 
           rho = 0)
     Message
       
       -- SAS Code template -----------------------------------------------------------
     Output
-      proc lifetest data=adtte;
+      proc lifetest data=&dsn;
         time AVAL*STATUS(1);
         strata TRT01P / test=logrank;
       run;
@@ -246,12 +245,12 @@
       -- R Code template -------------------------------------------------------------
     Output
       survival::survdiff(Surv(AVAL/30, CNSR == 0) ~ TRT01P + strata(STRAT1, 
-          STRAT2), data = adtte, rho = 1)
+          STRAT2), data = data, rho = 1)
     Message
       
       -- SAS Code template -----------------------------------------------------------
     Output
-      proc lifetest data=adtte;
+      proc lifetest data=&dsn;
         time &time*&censor(&censor_values);
         strata STRAT1 STRAT2 / group=TRT01P test=fleming(1,0);
       run;
@@ -264,23 +263,23 @@
       -- R Code template -------------------------------------------------------------
     Output
       survival::survdiff(Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1), 
-          data = adtte3, subset = TRT01P %in% c("Control", "Low dose"), 
+          data = data, subset = TRT01P %in% c("Control", "Low dose"), 
           rho = 0)
       
       survival::survdiff(Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1), 
-          data = adtte3, subset = TRT01P %in% c("Control", "High dose"), 
+          data = data, subset = TRT01P %in% c("Control", "High dose"), 
           rho = 0)
     Message
       
       -- SAS Code template -----------------------------------------------------------
     Output
-      proc lifetest data=adtte3;
+      proc lifetest data=&dsn;
         time AVAL*&censor(&censor_values);
         strata STRAT1 / group=TRT01P test=logrank;
         where TRT01P in ("Control", "Low dose");
       run;
       
-      proc lifetest data=adtte3;
+      proc lifetest data=&dsn;
         time AVAL*&censor(&censor_values);
         strata STRAT1 / group=TRT01P test=logrank;
         where TRT01P in ("Control", "High dose");

@@ -88,7 +88,6 @@ censored_logrank_test <- function(
 ) {
   rlang::check_installed("survival")
   # Capture the expressions before the arguments are evaluated.
-  data_expr <- rlang::enexpr(data)
   time_quo <- rlang::enquo(time)
   event_quo <- rlang::enquo(event)
   group_quo <- rlang::enquo(group)
@@ -172,10 +171,11 @@ censored_logrank_test <- function(
   }
 
   # ----------------------------------------------------------------------------
-  # The R code shows the user's expressions and the data by its expression,
-  # e.g. `data = adtte`. The evaluated call uses the columns in `analysis`
-  # instead, so that the expressions aren't evaluated again, outside of the
-  # data mask (where e.g. the `.data` pronoun doesn't exist).
+  # The R and SAS code are templates: they show the user's expressions, and
+  # placeholders for the data (`data` in R, `&dsn` in SAS). The evaluated call
+  # uses the columns in `analysis` instead, so that the expressions aren't
+  # evaluated again, outside of the data mask (where e.g. the `.data` pronoun
+  # doesn't exist).
 
   time_expr <- rlang::quo_get_expr(time_quo)
   event_expr <- rlang::quo_get_expr(event_quo)
@@ -216,7 +216,7 @@ censored_logrank_test <- function(
   }
   code_sas <- list(
     proc = "lifetest",
-    data = sas_column(data_expr, "&dsn"),
+    data = "&dsn",
     time = paste0(
       sas_column(time_expr, "&time"),
       "*",
@@ -241,7 +241,7 @@ censored_logrank_test <- function(
       "survdiff",
       .ns = "survival",
       formula_expr,
-      data = data_expr,
+      data = quote(data),
       !!!subset_expr,
       rho = rho
     )
