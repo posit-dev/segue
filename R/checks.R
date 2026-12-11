@@ -44,10 +44,13 @@ check_level <- function(
   lvl
 }
 
+# Checks for data-masked arguments. `label` is what the user wrote for `arg`,
+# e.g. `AVAL` or `CNSR == 0`, so that errors point to the expression to fix.
+
 check_one_per_row <- function(
   x,
   n,
-  ...,
+  label,
   arg = rlang::caller_arg(x),
   call = rlang::caller_env()
 ) {
@@ -55,75 +58,84 @@ check_one_per_row <- function(
     return(invisible(NULL))
   }
   cli::cli_abort(
-    "{.arg {arg}} must have one value per row of {.arg data} ({n}),
-     not {length(x)}.",
-    ...,
+    c(
+      "{.arg {arg}} must have one value per row of {.arg data}.",
+      "x" = "{.code {label}} has {length(x)} value{?s}, but {.arg data} has
+             {n} row{?s}."
+    ),
     call = call
   )
 }
 
 check_time <- function(
   x,
-  ...,
+  label,
   arg = rlang::caller_arg(x),
   call = rlang::caller_env()
 ) {
-  if (!missing(x) && is.numeric(x)) {
-    if (any(x < 0, na.rm = TRUE)) {
-      cli::cli_abort(
-        "{.arg {arg}} can't contain negative values.",
-        ...,
-        call = call
-      )
-    }
-    if (any(is.infinite(x))) {
-      cli::cli_abort(
-        "{.arg {arg}} can't contain infinite values.",
-        ...,
-        call = call
-      )
-    }
-    return(invisible(NULL))
-  }
-  rlang::stop_input_type(x, "a numeric vector", ..., arg = arg, call = call)
-}
-
-# Like `check_logical()`, with a hint for the common mistake of passing a
-# numeric censoring indicator such as `CNSR`.
-check_event <- function(
-  x,
-  ...,
-  arg = rlang::caller_arg(x),
-  call = rlang::caller_env()
-) {
-  if (!missing(x) && is.numeric(x)) {
+  if (!is.numeric(x)) {
     cli::cli_abort(
-      c(
-        "{.arg {arg}} must be a logical vector, not {.obj_type_friendly {x}}.",
-        "i" = "Use an expression that is {.code TRUE} for events, such as
-               {.code {arg} = CNSR == 0}."
-      ),
-      ...,
+      "{.arg {arg}} ({.code {label}}) must be a numeric vector, not
+       {.obj_type_friendly {x}}.",
       call = call
     )
   }
-  check_logical(x, ..., arg = arg, call = call)
+  if (any(x < 0, na.rm = TRUE)) {
+    cli::cli_abort(
+      "{.arg {arg}} ({.code {label}}) can't contain negative values.",
+      call = call
+    )
+  }
+  if (any(is.infinite(x))) {
+    cli::cli_abort(
+      "{.arg {arg}} ({.code {label}}) can't contain infinite values.",
+      call = call
+    )
+  }
+  invisible(NULL)
 }
 
-check_group <- function(
+# `event` takes the codes of `survival::Surv()`, which decides what is valid.
+# ADaM's `CNSR` has the opposite coding (0 for events), so passing it directly
+# swaps events and censored observations.
+check_event <- function(
   x,
-  ...,
+  label,
   arg = rlang::caller_arg(x),
   call = rlang::caller_env()
 ) {
-  if (!missing(x) && (is.factor(x) || is.character(x))) {
-    return(invisible(NULL))
+  if (!is.logical(x) && !is.numeric(x)) {
+    cli::cli_abort(
+      "{.arg {arg}} ({.code {label}}) must be a logical or numeric vector,
+       not {.obj_type_friendly {x}}.",
+      call = call
+    )
   }
-  rlang::stop_input_type(
-    x,
-    c("a factor", "a character vector"),
-    ...,
-    arg = arg,
-    call = call
-  )
+  if (identical(label, "CNSR")) {
+    cli::cli_warn(
+      c(
+        "{.arg {arg}} is {.code CNSR}, which ADaM codes as 0 for events, the
+         opposite of {.arg {arg}}.",
+        "i" = "Did you mean {.code {arg} = CNSR == 0}?"
+      ),
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+check_grouping <- function(
+  x,
+  label,
+  arg = rlang::caller_arg(x),
+  call = rlang::caller_env()
+) {
+  if (!is.factor(x) && !is.character(x)) {
+    cli::cli_abort(
+      "{.arg {arg}} ({.code {label}}) must be a factor or character vector,
+       not {.obj_type_friendly {x}}.",
+      call = call
+    )
+  }
+  invisible(NULL)
 }

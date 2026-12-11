@@ -9,17 +9,18 @@
 #' not adjusted for multiple comparisons.
 #'
 #' @param data A data frame.
-#' @param time <[`data-masking`][rlang::args_data_masking]> The time to event
-#'   or censoring, e.g. `AVAL`.
-#' @param event <[`data-masking`][rlang::args_data_masking]> A logical
-#'   expression that is `TRUE` for events and `FALSE` for censored
-#'   observations, e.g. `CNSR == 0`.
+#' @param time <[`data-masking`][rlang::args_data_masking]> The time to the
+#'   event or to censoring: non-negative, finite numbers.
+#' @param event <[`data-masking`][rlang::args_data_masking]> The event status,
+#'   with the codes of [survival::Surv()] for right-censored data: `TRUE` or 1
+#'   for events and `FALSE` or 0 for censored observations, or 2 for events and
+#'   1 for censored observations. See the section on ADaM data in Details.
 #' @param group <[`data-masking`][rlang::args_data_masking]> The treatment
-#'   group, e.g. `TRT01P`.
+#'   arms: a factor or character vector.
 #' @param ... Not currently used.
-#' @param strata <[`tidy-select`][tidyselect::language]> Columns that define
-#'   the strata, e.g. `c(STRAT1, STRAT2)`. The default `NULL` gives an
-#'   unstratified test.
+#' @param strata <[`tidy-select`][tidyselect::language]> Factor or character
+#'   columns that define the strata, e.g. `c(STRAT1, STRAT2)`. The default
+#'   `NULL` gives an unstratified test.
 #' @param reference_level A single string: the level of `group` that the other
 #'   arms are compared against. The default `NULL` uses the first level.
 #' @param alternative The alternative hypothesis, one of:
@@ -43,6 +44,13 @@
 #'   `na.action` argument of [survival::survdiff()]. The default
 #'   [stats::na.omit()] removes incomplete rows, no matter what the global
 #'   `na.action` option is.
+#'
+#' @details
+#' ## ADaM data
+#'
+#' ADaM's censoring variable `CNSR` has the opposite coding of `event`: 0 for
+#' events and positive values for censored observations, with one code per
+#' reason for censoring. Use `event = CNSR == 0` rather than `event = CNSR`.
 #'
 #' @return An object with classes `"censored_logrank_test"` and
 #'   `"segue_object"` with elements
@@ -95,15 +103,25 @@ censored_logrank_test <- function(
   check_function(na_action)
 
   time <- rlang::eval_tidy(time_quo, data)
-  check_time(time)
-  check_one_per_row(time, nrow(data))
+  check_time(time, rlang::as_label(time_quo))
+  check_one_per_row(time, nrow(data), rlang::as_label(time_quo))
   event <- rlang::eval_tidy(event_quo, data)
-  check_event(event)
-  check_one_per_row(event, nrow(data))
+  check_event(event, rlang::as_label(event_quo))
+  check_one_per_row(event, nrow(data), rlang::as_label(event_quo))
   group <- rlang::eval_tidy(group_quo, data)
-  check_group(group)
-  check_one_per_row(group, nrow(data))
+  check_grouping(group, rlang::as_label(group_quo))
+  check_one_per_row(group, nrow(data), rlang::as_label(group_quo))
   strata <- names(tidyselect::eval_select(strata_quo, data))
+  for (col in strata) {
+    check_grouping(data[[col]], col, arg = "strata")
+  }
+
+  # SAS needs the value of `event` for censored observations: 1 with the codes
+  # 1 and 2, as in `Surv()`, and 0 otherwise.
+  sas_censor_value <- if (any(event == 2, na.rm = TRUE)) 1 else 0
+  # `Surv()` turns the codes into 0 (censored) and 1 (event), and invalid codes
+  # into `NA`, which are then handled as missing values.
+  event <- survival::Surv(time, event)[, "status"]
 
   # The reference arm comes from the arms in the data, so that missing values
   # can't change it.
@@ -177,7 +195,7 @@ censored_logrank_test <- function(
   # placeholder, such as `&time`.
   sas_group <- sas_column(group_expr, "&group")
   sas_censor <- if (rlang::is_symbol(event_expr)) {
-    paste0(rlang::as_string(event_expr), "(0)")
+    paste0(rlang::as_string(event_expr), "(", sas_censor_value, ")")
   } else {
     "&censor(&censor_values)"
   }

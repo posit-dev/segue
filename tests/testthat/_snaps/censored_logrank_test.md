@@ -47,6 +47,15 @@
       Error in `na.fail.default()`:
       ! missing values in object
 
+# censored_logrank_test() warns when `event` is `CNSR`
+
+    Code
+      res <- censored_logrank_test(adtte, AVAL, CNSR, TRT01P)
+    Condition
+      Warning in `censored_logrank_test()`:
+      `event` is `CNSR`, which ADaM codes as 0 for events, the opposite of `event`.
+      i Did you mean `event = CNSR == 0`?
+
 # censored_logrank_test() validates inputs
 
     Code
@@ -61,7 +70,7 @@
       censored_logrank_test(adtte, as.character(AVAL), CNSR == 0, TRT01P)
     Condition
       Error in `censored_logrank_test()`:
-      ! `time` must be a numeric vector, not a character vector.
+      ! `time` (`as.character(AVAL)`) must be a numeric vector, not a character vector.
 
 ---
 
@@ -69,7 +78,7 @@
       censored_logrank_test(adtte, AVAL - 1000, CNSR == 0, TRT01P)
     Condition
       Error in `censored_logrank_test()`:
-      ! `time` can't contain negative values.
+      ! `time` (`AVAL - 1000`) can't contain negative values.
 
 ---
 
@@ -77,16 +86,7 @@
       censored_logrank_test(adtte, AVAL / 0, CNSR == 0, TRT01P)
     Condition
       Error in `censored_logrank_test()`:
-      ! `time` can't contain infinite values.
-
----
-
-    Code
-      censored_logrank_test(adtte, AVAL, CNSR, TRT01P)
-    Condition
-      Error in `censored_logrank_test()`:
-      ! `event` must be a logical vector, not a double vector.
-      i Use an expression that is `TRUE` for events, such as `event = CNSR == 0`.
+      ! `time` (`AVAL/0`) can't contain infinite values.
 
 ---
 
@@ -94,7 +94,7 @@
       censored_logrank_test(adtte, AVAL, as.character(CNSR), TRT01P)
     Condition
       Error in `censored_logrank_test()`:
-      ! `event` must be a logical vector, not a character vector.
+      ! `event` (`as.character(CNSR)`) must be a logical or numeric vector, not a character vector.
 
 ---
 
@@ -102,7 +102,15 @@
       censored_logrank_test(adtte, AVAL, CNSR == 0, AVAL)
     Condition
       Error in `censored_logrank_test()`:
-      ! `group` must be a factor or a character vector, not a double vector.
+      ! `group` (`AVAL`) must be a factor or character vector, not a double vector.
+
+---
+
+    Code
+      censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, strata = AVAL)
+    Condition
+      Error in `censored_logrank_test()`:
+      ! `strata` (`AVAL`) must be a factor or character vector, not a double vector.
 
 ---
 
@@ -110,7 +118,8 @@
       censored_logrank_test(adtte, AVAL, CNSR == 0, c(TRT01P, TRT01P))
     Condition
       Error in `censored_logrank_test()`:
-      ! `group` must have one value per row of `data` (300), not 600.
+      ! `group` must have one value per row of `data`.
+      x `c(TRT01P, TRT01P)` has 600 values, but `data` has 300 rows.
 
 ---
 
@@ -204,6 +213,24 @@
     Output
       proc lifetest data=adtte;
         time AVAL*EVENT(0);
+        strata TRT01P / test=logrank;
+      run;
+
+---
+
+    Code
+      translate(censored_logrank_test(adtte, AVAL, STATUS, TRT01P))
+    Message
+      -- R Code template -------------------------------------------------------------
+    Output
+      survival::survdiff(Surv(AVAL, STATUS) ~ TRT01P, data = adtte, 
+          na.action = stats::na.omit, rho = 0)
+    Message
+      
+      -- SAS Code template -----------------------------------------------------------
+    Output
+      proc lifetest data=adtte;
+        time AVAL*STATUS(1);
         strata TRT01P / test=logrank;
       run;
 

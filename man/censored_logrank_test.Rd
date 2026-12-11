@@ -20,21 +20,22 @@ censored_logrank_test(
 \arguments{
 \item{data}{A data frame.}
 
-\item{time}{<\code{\link[rlang:args_data_masking]{data-masking}}> The time to event
-or censoring, e.g. \code{AVAL}.}
+\item{time}{<\code{\link[rlang:args_data_masking]{data-masking}}> The time to the
+event or to censoring: non-negative, finite numbers.}
 
-\item{event}{<\code{\link[rlang:args_data_masking]{data-masking}}> A logical
-expression that is \code{TRUE} for events and \code{FALSE} for censored
-observations, e.g. \code{CNSR == 0}.}
+\item{event}{<\code{\link[rlang:args_data_masking]{data-masking}}> The event status,
+with the codes of \code{\link[survival:Surv]{survival::Surv()}} for right-censored data: \code{TRUE} or 1
+for events and \code{FALSE} or 0 for censored observations, or 2 for events and
+1 for censored observations. See the section on ADaM data in Details.}
 
 \item{group}{<\code{\link[rlang:args_data_masking]{data-masking}}> The treatment
-group, e.g. \code{TRT01P}.}
+arms: a factor or character vector.}
 
 \item{...}{Not currently used.}
 
-\item{strata}{<\code{\link[tidyselect:language]{tidy-select}}> Columns that define
-the strata, e.g. \code{c(STRAT1, STRAT2)}. The default \code{NULL} gives an
-unstratified test.}
+\item{strata}{<\code{\link[tidyselect:language]{tidy-select}}> Factor or character
+columns that define the strata, e.g. \code{c(STRAT1, STRAT2)}. The default
+\code{NULL} gives an unstratified test.}
 
 \item{reference_level}{A single string: the level of \code{group} that the other
 arms are compared against. The default \code{NULL} uses the first level.}
@@ -72,9 +73,9 @@ An object with classes \code{"censored_logrank_test"} and
 \code{"segue_object"} with elements
 \itemize{
 \item \code{code}: contains code in R and SAS for \code{\link[=translate]{translate()}}.
-\item \code{results}: a list with \code{tests}, a tibble with one row per comparison,
-and \code{fits}, the \code{\link[survival:survdiff]{survival::survdiff()}} results. The columns of \code{tests}
-are:
+\item \code{results}: a list with the \code{\link[survival:survdiff]{survival::survdiff()}} result of each
+comparison. \code{\link[=tidy]{tidy()}} turns them into a tibble with one row per
+comparison and the columns:
 \itemize{
 \item \code{group}: the arm that is compared with the reference arm.
 \item \code{reference_level}: the reference arm.
@@ -102,6 +103,12 @@ data frame and its columns.
 With more than two arms, each arm is compared with the reference arm in a
 separate test that uses only the rows of those two arms. The p-values are
 not adjusted for multiple comparisons.
+\subsection{ADaM data}{
+
+ADaM's censoring variable \code{CNSR} has the opposite coding of \code{event}: 0 for
+events and positive values for censored observations, with one code per
+reason for censoring. Use \code{event = CNSR == 0} rather than \code{event = CNSR}.
+}
 }
 \seealso{
 \code{\link[survival:survdiff]{survival::survdiff()}}

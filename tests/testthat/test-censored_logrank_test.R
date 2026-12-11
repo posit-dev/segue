@@ -453,6 +453,28 @@ test_that("censored_logrank_test() passes `na_action` on", {
   )
 })
 
+test_that("censored_logrank_test() accepts the event codes of `Surv()`", {
+  skip_if_not_installed("survival")
+  adtte <- simulate_adtte()
+  adtte$EVENT01 <- as.numeric(adtte$CNSR == 0)
+  adtte$EVENT12 <- adtte$EVENT01 + 1
+  res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
+  res_01 <- censored_logrank_test(adtte, AVAL, EVENT01, TRT01P)
+  res_12 <- censored_logrank_test(adtte, AVAL, EVENT12, TRT01P)
+
+  expect_equal(tidy(res_01), tidy(res))
+  expect_equal(tidy(res_12), tidy(res))
+  expect_equal(res_12$data_characteristics, res$data_characteristics)
+})
+
+test_that("censored_logrank_test() warns when `event` is `CNSR`", {
+  skip_if_not_installed("survival")
+  adtte <- simulate_adtte()
+  adtte$CNSR <- as.numeric(adtte$CNSR > 0)
+
+  expect_snapshot(res <- censored_logrank_test(adtte, AVAL, CNSR, TRT01P))
+})
+
 test_that("censored_logrank_test() validates inputs", {
   skip_if_not_installed("survival")
   adtte <- simulate_adtte()
@@ -475,15 +497,15 @@ test_that("censored_logrank_test() validates inputs", {
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(adtte, AVAL, CNSR, TRT01P)
-  )
-  expect_snapshot(
-    error = TRUE,
     censored_logrank_test(adtte, AVAL, as.character(CNSR), TRT01P)
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(adtte, AVAL, CNSR == 0, AVAL)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, strata = AVAL)
   )
   expect_snapshot(
     error = TRUE,
@@ -562,6 +584,8 @@ test_that("censored_logrank_test() shows R and SAS code", {
     TRT01P
   )))
   expect_snapshot(translate(censored_logrank_test(adtte, AVAL, EVENT, TRT01P)))
+  adtte$STATUS <- ifelse(adtte$CNSR == 0, 2, 1)
+  expect_snapshot(translate(censored_logrank_test(adtte, AVAL, STATUS, TRT01P)))
   expect_snapshot(
     translate(censored_logrank_test(
       adtte,
