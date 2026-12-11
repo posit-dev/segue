@@ -31,7 +31,7 @@
 #' @return An object with classes `"bin_prop_test"` and `"segue_object"` with
 #' elements
 #'   - `code`: contains code in R and SAS for [translate()].
-#'   - `results`: the results,
+#'   - `results`: a list with the results,
 #'   - `data_characteristics`: characteristics of the data.
 #'   - `options`: records options that were used by the function.
 #' @examplesIf rlang::is_installed("modeldata")
@@ -127,7 +127,7 @@ bin_prop_test.factor <- function(
   res <- new_segue(
     code = orig_res$code,
     options = opts,
-    results = orig_res$results,
+    results = list(orig_res$results),
     data_characteristics = list(
       missing = num_missing,
       events = num_events,
@@ -166,9 +166,7 @@ bin_prop_test_exact_r <- function(num_events, num_total, options = list()) {
     )
   }
 
-  sas_code <- list()
-
-  list(results = res, code = list(r = cl, sas = sas_code))
+  list(results = res, code = list(r = list(cl), sas = list()))
 }
 
 
@@ -194,7 +192,7 @@ bin_prop_test_exact_sas <- function(num_events, num_total, options = list()) {
     exact = "binomial"
   )
 
-  list(results = res, code = list(r = cl, sas = sas_code))
+  list(results = res, code = list(r = list(cl), sas = list(sas_code)))
 }
 
 bin_prop_test_score <- function(num_events, num_total, options = list()) {
@@ -221,5 +219,5 @@ bin_prop_test_score <- function(num_events, num_total, options = list()) {
       tables = "{analysis column} / binomial(cl=score)"
     )
 
-  list(results = res, code = list(r = cl, sas = sas_code))
+  list(results = res, code = list(r = list(cl), sas = list(sas_code)))
 }

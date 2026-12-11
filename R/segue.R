@@ -17,19 +17,37 @@ new_segue <- function(
       call = call
     )
   }
-  if (!is.null(code$r) & !rlang::is_call(code$r)) {
+  if (!is.list(code$r)) {
     cli::cli_abort(
-      "The {.val r} element of {.arg code} should be a call or NULL,
+      "The {.val r} element of {.arg code} should be a list of calls,
        not {.obj_type_friendly {code$r}}.",
       call = call
     )
   }
+  for (cl in code$r) {
+    if (!rlang::is_call(cl)) {
+      cli::cli_abort(
+        "Each element of {.code code$r} should be a call,
+         not {.obj_type_friendly {cl}}.",
+        call = call
+      )
+    }
+  }
   if (!is.list(code$sas)) {
     cli::cli_abort(
-      "The {.arg sas} element of {.arg code} argument should be a list,
-       not {.obj_type_friendly {code$sas}}",
+      "The {.val sas} element of {.arg code} should be a list,
+       not {.obj_type_friendly {code$sas}}.",
       call = call
     )
+  }
+  for (proc_args in code$sas) {
+    if (!is.list(proc_args)) {
+      cli::cli_abort(
+        "Each element of {.code code$sas} should be a list of {.fn sas_proc}
+         arguments, not {.obj_type_friendly {proc_args}}.",
+        call = call
+      )
+    }
   }
 
   if (!is.list(options)) {
@@ -40,10 +58,17 @@ new_segue <- function(
     )
   }
 
-  if (!is.list(results)) {
+  if (!rlang::is_bare_list(results)) {
     cli::cli_abort(
       "The {.arg results} argument should be a list,
        not {.obj_type_friendly {results}}.",
+      call = call
+    )
+  }
+  if (length(results) != length(code$r)) {
+    cli::cli_abort(
+      "The {.arg results} argument should have one element per call in
+       {.code code$r} ({length(code$r)}), not {length(results)}.",
       call = call
     )
   }
@@ -70,7 +95,8 @@ new_segue <- function(
 
 #' Turn a segue Object into a Tidy Tibble
 #'
-#' This method tidies the original result, if it can.
+#' This method tidies the original results, if it can, with one row per
+#' result.
 #'
 #' @inheritParams generics::tidy
 #'
@@ -81,5 +107,5 @@ new_segue <- function(
 #' tidy(test_res)
 #' @export
 tidy.segue_object <- function(x, ...) {
-  broom::tidy(x$results, ...)
+  purrr::map(x$results, \(res) broom::tidy(res, ...)) |> purrr::list_rbind()
 }
