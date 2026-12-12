@@ -3,7 +3,7 @@
   null value, and alternative, using PROC FREQ for every test.
 */
 
-%let resdir = /home/topepo/r-to-sas-comparisons/results;
+%let resdir = /path/to/r-to-sas-comparisons/results;
 
 libname res "&resdir";
 

@@ -2,7 +2,8 @@
   Computes the SAS ROUND() function for the cases in cases.csv so that the
   results can be compared to segue::sas_round().
 
-  1. Set `dir` below to the directory containing this file.
+  1. Set `dir` below to the directory containing cases.csv
+     (tests/testthat/fixtures/sas-round in the segue sources).
   2. Run this program. It writes sas-results.csv to the same directory.
   3. Run the segue tests. The test "sas_round() matches SAS output" in
      test-sas_round.R compares the results bit-for-bit and is skipped when

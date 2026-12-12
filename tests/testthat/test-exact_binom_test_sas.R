@@ -1,6 +1,6 @@
 # The expected values come from SAS Proc Freq. See
-# fixtures/exact-binom-test-sas/ for the SAS program and the SAS data set it
-# wrote.
+# inst/sas/exact-binom-test-sas/ for the SAS program and
+# fixtures/exact-binom-test-sas/ for the SAS data set it wrote.
 
 # ---- Comparisons with Proc Freq ----------------------------------------------
 

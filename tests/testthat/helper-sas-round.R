@@ -36,7 +36,7 @@ sas_round_cases <- function(cases) {
   res
 }
 
-# Results observed in SAS; see fixtures/sas-round/make-sas-observed.R
+# Results observed in SAS; see inst/sas/sas-round/make-sas-observed.R
 read_sas_observed <- function(type = c("round", "format")) {
   type <- match.arg(type)
   file <- paste0("sas-observed-", type, ".csv.gz")
