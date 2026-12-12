@@ -1,7 +1,8 @@
 # Expected values come from the SAS ROUND documentation, exact decimal
 # arithmetic, or results observed in SAS (SAS Viya, V.04.00M0P060826, with the
 # default DECIMALCONV=COMPATIBLE). See fixtures/sas-round/ for the full set of
-# cases, the SAS program that verifies them, and the observed results.
+# cases and the observed results, and inst/sas/sas-round/ for the SAS program
+# that verifies the cases and the scripts that create the fixtures.
 
 test_that("sas_round() rounds halves away from zero", {
   expect_identical(sas_round(c(0.5, 1.5, 2.5, -0.5, -2.5)), c(1, 2, 3, -1, -3))

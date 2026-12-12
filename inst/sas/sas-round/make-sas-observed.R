@@ -2,13 +2,16 @@
 # the SAS ROUND() function and of SAS 32.d formats that were produced in SAS.
 # Also creates sas-results.csv, SAS ROUND() for the cases in cases.csv, once
 # code/rounding_segue_sas.sas (see below) has been run in SAS.
-# Run from the package root:
+# There are two required arguments with no defaults: the directory to write
+# the files to (it must contain cases.csv) and the results directory of the
+# r-to-sas-comparisons repository. To update the test fixtures, run from the
+# package root:
 #
-#   Rscript tests/testthat/fixtures/sas-round/make-sas-observed.R
+#   Rscript inst/sas/sas-round/make-sas-observed.R \
+#     tests/testthat/fixtures/sas-round ../r-to-sas-comparisons/results
 #
 # The SAS results come from the r-to-sas-comparisons repository
-# (code/rounding_sas.sas, version 2026-11-10.3), which must be checked out
-# next to segue. That program was run in SAS Viya (V.04.00M0P060826, Linux
+# (code/rounding_sas.sas, version 2026-11-10.3). That program was run in SAS Viya (V.04.00M0P060826, Linux
 # X64) with the default DECIMALCONV=COMPATIBLE system option. The comparison
 # itself is described in code/rounding_sas.md there. sas-results.csv comes
 # from code/rounding_segue_sas.sas in the same repository, which has the cases
@@ -28,8 +31,20 @@
 
 library(haven)
 
-comparisons <- file.path("..", "r-to-sas-comparisons", "results")
-out_dir <- file.path("tests", "testthat", "fixtures", "sas-round")
+cmd_args <- commandArgs(trailingOnly = TRUE)
+if (length(cmd_args) != 2) {
+  cli::cli_abort(
+    "Supply two arguments: the directory to write to and the results
+     directory of the r-to-sas-comparisons repository."
+  )
+}
+out_dir <- cmd_args[1]
+comparisons <- cmd_args[2]
+for (dir in c(out_dir, comparisons)) {
+  if (!dir.exists(dir)) {
+    cli::cli_abort("The directory {.path {dir}} does not exist.")
+  }
+}
 
 read_results <- function(name) {
   read_sas(file.path(comparisons, paste0("rounding_", name, "_sas.sas7bdat")))

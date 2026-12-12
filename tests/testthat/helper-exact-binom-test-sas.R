@@ -1,5 +1,5 @@
 # Proc Freq results written by
-# fixtures/exact-binom-test-sas/bin_prop_test.sas. The SAS data set stores
+# inst/sas/exact-binom-test-sas/bin_prop_test.sas. The SAS data set stores
 # 8-byte doubles, so haven reads the values exactly as SAS computed them.
 read_sas_binom_fixture <- function() {
   skip_if_not_installed("haven")
@@ -9,7 +9,9 @@ read_sas_binom_fixture <- function() {
     "bin_prop_test_sas.sas7bdat"
   )
   cases <- haven::read_sas(path)
-  cases <- haven::zap_labels(haven::zap_formats(cases))
+  # The attributes that haven adds (and the functions that remove them) differ
+  # across haven versions.
+  cases <- lapply(cases, as.vector)
   data.frame(
     p = cases$p,
     alternative = cases$alternative,

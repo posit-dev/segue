@@ -1,7 +1,8 @@
 # Creates cases.csv, the test cases for sas_round() that are also run in SAS by
-# round.sas. Run from the package root:
+# round.sas. The directory to write cases.csv to is a required argument; there
+# is no default. To update the test fixture, run from the package root:
 #
-#   Rscript tests/testthat/fixtures/sas-round/make-cases.R
+#   Rscript inst/sas/sas-round/make-cases.R tests/testthat/fixtures/sas-round
 #
 # The `expected` values never come from sas_round(). They are taken from the
 # SAS documentation or computed with exact integer arithmetic. Numbers are also
@@ -21,6 +22,17 @@
 #    10, or has at most four decimal places.
 #  - "explore": cases without a documented answer. `expected` is empty; SAS
 #    output defines the answer.
+
+args <- commandArgs(trailingOnly = TRUE)
+if (length(args) != 1) {
+  cli::cli_abort(
+    "Supply the directory to write {.file cases.csv} to as the only argument."
+  )
+}
+out_dir <- args[1]
+if (!dir.exists(out_dir)) {
+  cli::cli_abort("The directory {.path {out_dir}} does not exist.")
+}
 
 dbl_to_hex <- function(x) {
   hex <- vapply(
@@ -181,7 +193,7 @@ cases <- data.frame(
 
 utils::write.csv(
   cases,
-  file.path("tests", "testthat", "fixtures", "sas-round", "cases.csv"),
+  file.path(out_dir, "cases.csv"),
   row.names = FALSE,
   quote = FALSE
 )
