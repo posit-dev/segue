@@ -9,7 +9,10 @@
      as SAS data sets to the sas-output/ subdirectory, named
      <table>_<case>.sas7bdat, e.g. tests_unstrat.sas7bdat. It also writes
      session.sas7bdat with the program version and the SAS version.
-  4. Run make-sas-observed.R (from the package root) to build the fixtures.
+  4. Save the log: ODS TRACE lists the name of every table PROC LIFETEST
+     produces, which shows any table that is named differently in this SAS
+     version and therefore wasn't written.
+  5. Run make-sas-observed.R (from the package root) to build the fixtures.
 
   Cases:
 
@@ -45,13 +48,15 @@
   haven::read_sas().
 
   The DLCREATEDIR system option only lets the LIBNAME statement create
-  sas-output/. No system options that affect the results are set.
+  sas-output/, and ODS TRACE only writes the table names to the log. No
+  system options that affect the results are set.
 */
 
 %let dir = /path/to/segue/tests/testthat/fixtures/censored-logrank;
-%let program_version = 2026-12-14.1;
+%let program_version = 2026-12-14.2;
 
 options dlcreatedir;
+ods trace on;
 libname out "&dir/sas-output";
 
 data adtte;

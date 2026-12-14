@@ -31,7 +31,7 @@ read_results <- function(name) {
 }
 
 session <- read_results("session")
-stopifnot(session$program_version == "2026-12-14.1")
+stopifnot(session$program_version == "2026-12-14.2")
 
 read_tests <- function(case) {
   tests <- read_results(paste0("tests_", case))
