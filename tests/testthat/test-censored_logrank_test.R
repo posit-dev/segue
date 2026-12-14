@@ -11,24 +11,26 @@ test_that("censored_logrank_test() matches survdiff() for two arms", {
   expect_named(
     tidy(res),
     c(
-      "group",
-      "reference_level",
+      "group1",
+      "group2",
       "o_minus_e",
       "variance",
       "statistic",
-      "p.value"
+      "parameter",
+      "p.value",
+      "method",
+      "alternative"
     )
   )
-  expect_equal(tidy(res)$group, "Experimental")
-  expect_equal(tidy(res)$reference_level, "Control")
+  expect_equal(tidy(res)$group1, "Experimental")
+  expect_equal(tidy(res)$group2, "Control")
   expect_equal(tidy(res)$o_minus_e, fit$obs[2] - fit$exp[2])
   expect_equal(tidy(res)$variance, fit$var[2, 2])
-  expect_equal(tidy(res)$statistic^2, fit$chisq)
-  expect_identical(
-    tidy(res)$p.value,
-    2 * stats::pnorm(-abs(tidy(res)$statistic))
-  )
-  expect_equal(tidy(res)$p.value, fit$pvalue)
+  expect_equal(tidy(res)$statistic, fit$chisq)
+  expect_equal(tidy(res)$parameter, 1)
+  expect_identical(tidy(res)$p.value, fit$pvalue)
+  expect_equal(tidy(res)$method, "Log-rank test")
+  expect_equal(tidy(res)$alternative, "two_sided")
 })
 
 test_that("censored_logrank_test() supports the `.data` and `.env` pronouns", {
@@ -68,8 +70,9 @@ test_that("censored_logrank_test() matches survdiff() with strata", {
     sum(fit$obs[2, ] - fit$exp[2, ])
   )
   expect_equal(tidy(res)$variance, fit$var[2, 2])
-  expect_equal(tidy(res)$statistic^2, fit$chisq)
+  expect_equal(tidy(res)$statistic, fit$chisq)
   expect_equal(tidy(res)$p.value, fit$pvalue)
+  expect_equal(tidy(res)$method, "Stratified log-rank test")
   expect_equal(res$options$strata, c("STRAT1", "STRAT2"))
   expect_equal(
     res$code$r,
@@ -123,9 +126,24 @@ test_that("censored_logrank_test() computes one-sided p-values from z", {
     TRT01P,
     alternative = "greater"
   )
-  z <- tidy(two_sided)$statistic
+  z <- tidy(two_sided)$o_minus_e / sqrt(tidy(two_sided)$variance)
 
+  expect_named(
+    tidy(lesser),
+    c(
+      "group1",
+      "group2",
+      "o_minus_e",
+      "variance",
+      "statistic",
+      "p.value",
+      "method",
+      "alternative"
+    )
+  )
+  expect_equal(z^2, tidy(two_sided)$statistic)
   expect_identical(tidy(lesser)$statistic, z)
+  expect_equal(tidy(lesser)$alternative, "lesser")
   expect_identical(tidy(lesser)$p.value, stats::pnorm(z))
   expect_identical(
     tidy(greater)$p.value,
@@ -147,16 +165,13 @@ test_that("censored_logrank_test() compares against `reference_level`", {
     reference_level = "Experimental"
   )
 
-  expect_equal(tidy(res_flipped)$group, "Control")
-  expect_equal(tidy(res_flipped)$reference_level, "Experimental")
+  expect_equal(tidy(res_flipped)$group1, "Control")
+  expect_equal(tidy(res_flipped)$group2, "Experimental")
   expect_equal(
     tidy(res_flipped)$o_minus_e,
     -tidy(res)$o_minus_e
   )
-  expect_equal(
-    tidy(res_flipped)$statistic,
-    -tidy(res)$statistic
-  )
+  expect_equal(tidy(res_flipped)$statistic, tidy(res)$statistic)
   expect_equal(tidy(res_flipped)$p.value, tidy(res)$p.value)
   expect_equal(res_flipped$options$reference_level, "Experimental")
 })
@@ -179,7 +194,9 @@ test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
 
   expect_equal(tidy(res)$o_minus_e, fit$obs[2] - fit$exp[2])
   expect_equal(tidy(res)$variance, fit$var[2, 2])
+  expect_equal(tidy(res)$statistic, fit$chisq)
   expect_equal(tidy(res)$p.value, fit$pvalue)
+  expect_equal(tidy(res)$method, "Peto-Peto test")
   expect_equal(res$options$weights, "peto_peto")
   expect_equal(
     res$code$r,
@@ -212,8 +229,8 @@ test_that("censored_logrank_test() compares each arm against the reference", {
     data = adtte3[adtte3$TRT01P %in% c("Control", "High dose"), ]
   )
 
-  expect_equal(tidy(res)$group, c("Low dose", "High dose"))
-  expect_equal(tidy(res)$reference_level, c("Control", "Control"))
+  expect_equal(tidy(res)$group1, c("Low dose", "High dose"))
+  expect_equal(tidy(res)$group2, c("Control", "Control"))
   expect_equal(
     tidy(res)$o_minus_e,
     c(
@@ -261,7 +278,11 @@ test_that("censored_logrank_test() runs a global test of all arms", {
     data = adtte3
   )
 
-  expect_named(tidy(res), c("statistic", "parameter", "p.value"))
+  expect_named(
+    tidy(res),
+    c("statistic", "parameter", "p.value", "method", "alternative")
+  )
+  expect_equal(tidy(res)$method, "Stratified log-rank test")
   expect_equal(tidy(res)$statistic, fit$chisq)
   expect_equal(tidy(res)$parameter, 2)
   expect_equal(tidy(res)$p.value, fit$pvalue)
@@ -310,7 +331,7 @@ test_that("censored_logrank_test() handles a reference arm that isn't first", {
     data = adtte3[adtte3$TRT01P %in% c("Control", "Low dose"), ]
   )
 
-  expect_equal(tidy(res)$group, c("Control", "High dose"))
+  expect_equal(tidy(res)$group1, c("Control", "High dose"))
   expect_equal(
     tidy(res)$o_minus_e[1],
     fit_control$obs[1] - fit_control$exp[1]
@@ -400,7 +421,7 @@ test_that("censored_logrank_test() warns about arms without complete rows", {
       strata = STRAT1
     )
   )
-  expect_equal(tidy(res)$group, "Low dose")
+  expect_equal(tidy(res)$group1, "Low dose")
 
   expect_no_warning(
     censored_logrank_test(
@@ -443,6 +464,7 @@ test_that("censored_logrank_test() returns NA if a test can't be computed", {
     res <- censored_logrank_test(no_events, AVAL, CNSR == 0, TRT01P)
   )
   expect_identical(tidy(res)$statistic, NA_real_)
+  expect_identical(tidy(res)$parameter, NA_real_)
   expect_identical(tidy(res)$p.value, NA_real_)
 
   no_events3 <- simulate_adtte3()

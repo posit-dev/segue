@@ -62,21 +62,26 @@
 #' @return An object with classes `"censored_logrank_test"` and
 #'   `"segue_object"` with elements
 #'   - `code`: contains code in R and SAS for [translate()].
-#'   - `results`: a list with the [survival::survdiff()] result of each
-#'     comparison. [tidy()] turns them into a tibble with one row per
-#'     comparison and the columns:
-#'     - `group`: the arm that is compared with the reference arm.
-#'     - `reference_level`: the reference arm.
-#'     - `o_minus_e`: the observed minus the expected number of events (with
-#'       weights, if any) in the arm `group`, summed over the strata.
-#'     - `variance`: the variance of `o_minus_e`.
-#'     - `statistic`: the z statistic, `o_minus_e / sqrt(variance)`.
+#'   - `results`: a list with the [survival::survdiff()] result of each test.
+#'     [tidy()] turns them into a tibble with one row per test and the
+#'     columns:
+#'     - `group1`, `group2` (only for `method = "pairwise"`): the arm and the
+#'       reference arm it is compared with.
+#'     - `o_minus_e` (only for `method = "pairwise"`): the observed minus the
+#'       expected number of events (with weights, if any) in the arm `group1`,
+#'       summed over the strata. A negative value means that the arm had fewer
+#'       events than expected, i.e. a lower hazard than the reference arm.
+#'     - `variance` (only for `method = "pairwise"`): the variance of
+#'       `o_minus_e`.
+#'     - `statistic`: for two-sided tests, the chi-square statistic of
+#'       [survival::survdiff()], which SAS also reports. For one-sided tests,
+#'       the z statistic `o_minus_e / sqrt(variance)`, which keeps the
+#'       direction that `alternative` tests.
+#'     - `parameter` (only for two-sided tests): the degrees of freedom of the
+#'       chi-square statistic.
 #'     - `p.value`: the p-value for `alternative`.
-#'
-#'     `o_minus_e` and `statistic` are for the arm `group`, not for the
-#'     reference arm. A negative value means that the arm had fewer events than
-#'     expected, i.e. a lower hazard than the reference arm, which is the
-#'     direction that `alternative = "lesser"` tests.
+#'     - `method`: the name of the test, e.g. `"Stratified log-rank test"`.
+#'     - `alternative`: the alternative hypothesis.
 #'   - `data_characteristics`: characteristics of the data.
 #'   - `options`: records options that were used by the function.
 #' @seealso [survival::survdiff()]
@@ -343,20 +348,15 @@ censored_logrank_test <- function(
 
 #' @export
 tidy.censored_logrank_test <- function(x, ...) {
-  if (x$options$method == "global") {
-    return(logrank_global_row(x$results[[1]]))
+  options <- x$options
+  if (options$method == "global") {
+    tests <- logrank_chisq_test(x$results[[1]])
+  } else {
+    tests <- purrr::map(x$results, \(fit) logrank_pairwise_test(fit, options))
+    tests <- purrr::list_rbind(tests)
   }
-  reference_level <- x$options$reference_level
-  tests <- purrr::map(x$results, \(fit) logrank_test_row(fit, reference_level))
-  tests <- purrr::list_rbind(tests)
-  tests$statistic <- tests$o_minus_e / sqrt(tests$variance)
-  tests$statistic[tests$variance == 0] <- NA
-  tests$p.value <- switch(
-    x$options$alternative,
-    two_sided = 2 * stats::pnorm(-abs(tests$statistic)),
-    lesser = stats::pnorm(tests$statistic),
-    greater = stats::pnorm(tests$statistic, lower.tail = FALSE)
-  )
+  tests$method <- logrank_label(options)
+  tests$alternative <- options$alternative
   tests
 }
 
@@ -366,10 +366,10 @@ can_compute_logrank <- function(fit) {
   any(diag(as.matrix(fit$var)) > 0)
 }
 
-# The chi-square test of a `survdiff()` fit of all arms, with the degrees of
-# freedom of `print.survdiff()`: the number of arms with expected events,
-# minus 1.
-logrank_global_row <- function(fit) {
+# The chi-square test of a `survdiff()` fit, as `survdiff()` and SAS report it,
+# with the degrees of freedom of `print.survdiff()`: the number of arms with
+# expected events, minus 1.
+logrank_chisq_test <- function(fit) {
   if (!can_compute_logrank(fit)) {
     return(tibble::tibble(
       statistic = NA_real_,
@@ -384,19 +384,49 @@ logrank_global_row <- function(fit) {
   )
 }
 
-# O - E and its variance for the arm that a `survdiff()` fit of two arms
-# compares with the reference arm. With strata, `obs` and `exp` have one column
-# per stratum.
-logrank_test_row <- function(fit, reference_level) {
+# The test of a `survdiff()` fit of two arms: the arm (`group1`) against the
+# reference arm (`group2`). Two-sided tests use the chi-square statistic.
+# One-sided tests need the direction, so they use z = (O - E) / sqrt(V) of the
+# arm, which is negative if the arm had fewer events than expected.
+logrank_pairwise_test <- function(fit, options) {
   # `survdiff()` names the arms `.group=<level>`, after the column of the
   # analysis data.
   arms <- sub("^\\.group=", "", names(fit$n))
-  k <- which(arms != reference_level)
+  k <- which(arms != options$reference_level)
+  # With strata, `obs` and `exp` have one column per stratum.
+  o_minus_e <- rowSums(as.matrix(fit$obs - fit$exp))[k]
+  variance <- fit$var[k, k]
+
+  if (options$alternative == "two_sided") {
+    test <- logrank_chisq_test(fit)
+  } else {
+    z <- if (variance > 0) o_minus_e / sqrt(variance) else NA_real_
+    p_value <- switch(
+      options$alternative,
+      lesser = stats::pnorm(z),
+      greater = stats::pnorm(z, lower.tail = FALSE)
+    )
+    test <- tibble::tibble(statistic = z, p.value = p_value)
+  }
   tibble::tibble(
-    group = arms[k],
-    reference_level = reference_level,
-    o_minus_e = rowSums(as.matrix(fit$obs - fit$exp))[k],
-    variance = fit$var[k, k]
+    group1 = arms[k],
+    group2 = options$reference_level,
+    o_minus_e = o_minus_e,
+    variance = variance,
+    test
+  )
+}
+
+logrank_label <- function(options) {
+  stratified <- length(options$strata) > 0
+  switch(
+    options$weights,
+    log_rank = if (stratified) "Stratified log-rank test" else "Log-rank test",
+    peto_peto = if (stratified) {
+      "Stratified Peto-Peto test"
+    } else {
+      "Peto-Peto test"
+    }
   )
 }
 
