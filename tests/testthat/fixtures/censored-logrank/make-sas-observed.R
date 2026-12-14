@@ -1,46 +1,57 @@
-# Creates sas-observed.csv, the PROC LIFETEST results for the cases in
+# Creates sas-observed-tests.csv, the PROC LIFETEST results for the cases in
 # logrank.sas, once that program has been run in SAS. Run from the package
 # root:
 #
 #   Rscript tests/testthat/fixtures/censored-logrank/make-sas-observed.R
 #
-# logrank.sas writes the ODS tables HomTests and HomStats as SAS data sets.
-# The SAS version (&sysvlong) is stored in lifetest_session.sas7bdat and
-# copied into sas-observed.csv. logrank.sas uses no system options that affect
-# the results.
+# logrank.sas writes its ODS tables as SAS data sets to sas-output/, one per
+# table and case, e.g. sas-output/tests_unstrat.sas7bdat. The SAS version
+# (&sysvlong) is stored in sas-output/session.sas7bdat and copied into the
+# fixtures. logrank.sas uses no system options that affect the results.
 #
 # Numbers are stored as the hex representation of the doubles, so that the
 # tests use the exact bits that SAS computed.
 #
 # The column names of HomTests are not listed in the SAS documentation. The
-# names below are checked, and the script stops if they differ. HomStats (the
-# rank statistics) is kept as lifetest_stats.sas7bdat but not used yet: its
-# layout needs to be checked against the SAS output first.
+# names below are checked, and the script stops if they differ.
+#
+# HomStats (the rank statistics, i.e. O - E per group) and the covariance
+# matrices (logrankcov_*, flemingcov_*, petocov_*, wilcoxoncov_*) are not
+# reshaped yet: their layout isn't documented, so this part is written once the
+# SAS output can be inspected.
 
 library(haven)
 
 dir <- file.path("tests", "testthat", "fixtures", "censored-logrank")
+cases <- c("unstrat", "strat", "arm3_low", "arm3_high", "arm3_global")
 
 read_results <- function(name) {
-  dat <- read_sas(file.path(dir, paste0(name, ".sas7bdat")))
-  zap_labels(zap_formats(dat))
+  dat <- read_sas(file.path(dir, "sas-output", paste0(name, ".sas7bdat")))
+  zap_labels(zap_meta(dat))
 }
 
-session <- read_results("lifetest_session")
-stopifnot(session$program_version == "2026-11-27.1")
+session <- read_results("session")
+stopifnot(session$program_version == "2026-12-14.1")
 
-tests <- read_results("lifetest_tests")
-expected_cols <- c("case", "Test", "ChiSq", "DF", "ProbChiSq")
-missing_cols <- setdiff(expected_cols, names(tests))
-if (length(missing_cols) > 0) {
-  stop(
-    "HomTests doesn't have the columns ",
-    paste(missing_cols, collapse = ", "),
-    ". Its columns are: ",
-    paste(names(tests), collapse = ", "),
-    call. = FALSE
-  )
+read_tests <- function(case) {
+  tests <- read_results(paste0("tests_", case))
+  expected_cols <- c("Test", "ChiSq", "DF", "ProbChiSq")
+  missing_cols <- setdiff(expected_cols, names(tests))
+  if (length(missing_cols) > 0) {
+    stop(
+      "HomTests of case ",
+      case,
+      " doesn't have the columns ",
+      paste(missing_cols, collapse = ", "),
+      ". Its columns are: ",
+      paste(names(tests), collapse = ", "),
+      call. = FALSE
+    )
+  }
+  tests$case <- case
+  tests
 }
+tests <- purrr::list_rbind(purrr::map(cases, read_tests))
 
 dbl_to_hex <- function(x) {
   hex <- purrr::map_chr(x, function(val) {
@@ -60,6 +71,6 @@ observed <- data.frame(
 
 utils::write.csv(
   observed,
-  file.path(dir, "sas-observed.csv"),
+  file.path(dir, "sas-observed-tests.csv"),
   row.names = FALSE
 )

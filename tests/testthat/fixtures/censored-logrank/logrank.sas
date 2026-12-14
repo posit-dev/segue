@@ -5,18 +5,23 @@
   1. Run make-data.R (from the package root) to write adtte.csv and
      adtte3.csv, if they don't exist yet.
   2. Set `dir` below to the directory containing this file.
-  3. Run this program. It writes lifetest_tests.sas7bdat,
-     lifetest_stats.sas7bdat, and lifetest_session.sas7bdat to the same
-     directory.
-  4. Run make-sas-observed.R (from the package root) to build the fixture.
+  3. Run this program. For each case, it writes the ODS tables listed below
+     as SAS data sets to the sas-output/ subdirectory, named
+     <table>_<case>.sas7bdat, e.g. tests_unstrat.sas7bdat. It also writes
+     session.sas7bdat with the program version and the SAS version.
+  4. Run make-sas-observed.R (from the package root) to build the fixtures.
 
-  Cases (each with two arms, as segue compares each arm with the reference
-  arm separately):
+  Cases:
 
-  - unstratified:   adtte, TRT01P
-  - stratified:     adtte, TRT01P, strata STRAT1 STRAT2
-  - three_arm_low:  adtte3, Control vs. Low dose, strata STRAT1
-  - three_arm_high: adtte3, Control vs. High dose, strata STRAT1
+  - unstrat:     adtte, TRT01P
+  - strat:       adtte, TRT01P, strata STRAT1 STRAT2
+  - arm3_low:    adtte3, Control vs. Low dose, strata STRAT1
+  - arm3_high:   adtte3, Control vs. High dose, strata STRAT1
+  - arm3_global: adtte3, all three arms, strata STRAT1
+
+  arm3_low and arm3_high use only the rows of the two arms, as
+  method = "pairwise" does. arm3_global tests all arms at once, as
+  method = "global" does.
 
   Each case runs these tests:
 
@@ -25,18 +30,29 @@
   - PETO:          SAS's Peto-Peto test, which segue's "peto_peto" is not
   - WILCOXON:      Gehan, for the planned weights = "gehan"
 
-  The results are stored as SAS data sets, so the 8-byte doubles are kept
-  exactly, and R reads them with haven::read_sas().
+  ODS tables, from the SAS/STAT 14.1 User's Guide, PROC LIFETEST, "ODS Table
+  Names", and "Comparison of Two or More Groups of Survival Data":
 
-  ODS table names are from the SAS/STAT 14.1 User's Guide, PROC LIFETEST,
-  "ODS Table Names": HomTests (results of k-sample tests) and HomStats (test
-  statistics for k-sample tests).
+  - HomTests: results of the k-sample tests (chi-square, DF, p-value).
+  - HomStats: the rank statistics, i.e. the (weighted) observed minus
+    expected number of events of each group, summed over the strata.
+  - LogrankHomCov, FlemingHomCov, PetoHomCov, WilcoxonHomCov: the covariance
+    matrices of the rank statistics of each test.
+
+  The layout of these tables isn't documented, so each one is stored as
+  PROC LIFETEST writes it, and make-sas-observed.R reshapes them. SAS data
+  sets keep the 8-byte doubles exactly, and R reads them with
+  haven::read_sas().
+
+  The DLCREATEDIR system option only lets the LIBNAME statement create
+  sas-output/. No system options that affect the results are set.
 */
 
 %let dir = /path/to/segue/tests/testthat/fixtures/censored-logrank;
-%let program_version = 2026-11-27.1;
+%let program_version = 2026-12-14.1;
 
-libname out "&dir";
+options dlcreatedir;
+libname out "&dir/sas-output";
 
 data adtte;
   infile "&dir/adtte.csv" dsd firstobs=2 truncover;
@@ -50,13 +66,15 @@ data adtte3;
   input TRT01P $ STRAT1 $ AVAL CNSR;
 run;
 
-proc datasets library=work nolist;
-  delete all_tests all_stats;
-quit;
-
 /* `strata` is the STRATA statement up to and including its slash. */
 %macro run_lifetest(case, data, strata, where);
-  ods output HomTests=_tests HomStats=_stats;
+  ods output
+    HomTests=out.tests_&case
+    HomStats=out.stats_&case
+    LogrankHomCov=out.logrankcov_&case
+    FlemingHomCov=out.flemingcov_&case
+    PetoHomCov=out.petocov_&case
+    WilcoxonHomCov=out.wilcoxoncov_&case;
   proc lifetest data=&data notable plots=none;
     time AVAL*CNSR(1, 2);
     strata &strata test=(logrank fleming(1,0) peto wilcoxon);
@@ -64,48 +82,25 @@ quit;
       where &where;
     %end;
   run;
-
-  data _tests;
-    length case $20;
-    set _tests;
-    case = "&case";
-  run;
-  data _stats;
-    length case $20;
-    set _stats;
-    case = "&case";
-  run;
-
-  proc append base=all_tests data=_tests force;
-  run;
-  proc append base=all_stats data=_stats force;
-  run;
 %mend run_lifetest;
 
-%run_lifetest(unstratified, adtte, %str(TRT01P /), );
-%run_lifetest(stratified, adtte, %str(STRAT1 STRAT2 / group=TRT01P), );
+%run_lifetest(unstrat, adtte, %str(TRT01P /), );
+%run_lifetest(strat, adtte, %str(STRAT1 STRAT2 / group=TRT01P), );
 %run_lifetest(
-  three_arm_low,
+  arm3_low,
   adtte3,
   %str(STRAT1 / group=TRT01P),
   %str(TRT01P in ("Control", "Low dose"))
 );
 %run_lifetest(
-  three_arm_high,
+  arm3_high,
   adtte3,
   %str(STRAT1 / group=TRT01P),
   %str(TRT01P in ("Control", "High dose"))
 );
+%run_lifetest(arm3_global, adtte3, %str(STRAT1 / group=TRT01P), );
 
-data out.lifetest_tests;
-  set all_tests;
-run;
-
-data out.lifetest_stats;
-  set all_stats;
-run;
-
-data out.lifetest_session;
+data out.session;
   length program_version $20 sysvlong $80;
   program_version = "&program_version";
   sysvlong = "&sysvlong";
