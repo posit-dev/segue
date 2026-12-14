@@ -4,7 +4,7 @@
       res <- censored_logrank_test(adtte3, AVAL, CNSR == 0, TRT01P, strata = STRAT1)
     Condition
       Warning:
-      The arm "High dose" has no rows without missing values and is not compared with the reference arm.
+      The arm "High dose" has no rows without missing values and is left out of the analysis.
 
 # censored_logrank_test() errors if the reference arm has no complete rows
 
@@ -30,6 +30,14 @@
     Condition
       Warning:
       The test of "Experimental" vs. "Control" can't be computed: no events happened while both arms were at risk.
+
+---
+
+    Code
+      res <- censored_logrank_test(no_events3, AVAL, CNSR == 0, TRT01P, method = "global")
+    Condition
+      Warning:
+      The global test can't be computed: no events happened while at least two arms were at risk.
 
 ---
 
@@ -161,6 +169,32 @@
 ---
 
     Code
+      censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, method = "all")
+    Condition
+      Error in `censored_logrank_test()`:
+      ! `method` must be one of "pairwise" or "global", not "all".
+
+---
+
+    Code
+      censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, method = "global",
+      alternative = "lesser")
+    Condition
+      Error in `censored_logrank_test()`:
+      ! `method = "global"` needs `alternative = "two_sided"`, not "lesser".
+
+---
+
+    Code
+      censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, method = "global",
+      reference_level = "Control")
+    Condition
+      Error in `censored_logrank_test()`:
+      ! `reference_level` can't be used with `method = "global"`, which tests all arms at once.
+
+---
+
+    Code
       censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, na_rm = "yes")
     Condition
       Error in `censored_logrank_test()`:
@@ -182,6 +216,15 @@
     Message
       Peto-Peto test (stratified, one-sided, lesser), reference: Control
       i There were 2 missing cases that were removed prior to analysis.
+
+# censored_logrank_test() print method for the global test
+
+    Code
+      print(censored_logrank_test(adtte3, AVAL, CNSR == 0, TRT01P, strata = STRAT1,
+      method = "global"))
+    Message
+      Log-rank test (global, stratified, two-sided)
+      No missing values
 
 # censored_logrank_test() shows R and SAS code
 
@@ -283,5 +326,24 @@
         time AVAL*&censor(&censor_values);
         strata STRAT1 / group=TRT01P test=logrank;
         where TRT01P in ("Control", "High dose");
+      run;
+
+---
+
+    Code
+      translate(censored_logrank_test(adtte3, AVAL, CNSR == 0, TRT01P, strata = STRAT1,
+      method = "global"))
+    Message
+      -- R Code template -------------------------------------------------------------
+    Output
+      survival::survdiff(Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1), 
+          data = data, rho = 0)
+    Message
+      
+      -- SAS Code template -----------------------------------------------------------
+    Output
+      proc lifetest data=&dsn;
+        time AVAL*&censor(&censor_values);
+        strata STRAT1 / group=TRT01P test=logrank;
       run;
 

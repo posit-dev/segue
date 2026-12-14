@@ -1,12 +1,14 @@
 #' Log-Rank Test for Censored Outcomes
 #'
-#' Compares the survival of each treatment arm with a reference arm, using a
-#' log-rank test. This is a wrapper around [survival::survdiff()] that takes a
-#' data frame and its columns.
+#' Compares the survival of treatment arms with a log-rank test. This is a
+#' wrapper around [survival::survdiff()] that takes a data frame and its
+#' columns.
 #'
-#' With more than two arms, each arm is compared with the reference arm in a
-#' separate test that uses only the rows of those two arms. The p-values are
-#' not adjusted for multiple comparisons.
+#' With two arms, both methods give the same test. With more than two arms,
+#' `method = "pairwise"` compares each arm with the reference arm in a separate
+#' test that uses only the rows of those two arms. The p-values are not
+#' adjusted for multiple comparisons. `method = "global"` tests whether any of
+#' the arms differ, in one test of all arms.
 #'
 #' @param data A data frame.
 #' @param time <[`data-masking`][rlang::args_data_masking]> The time to the
@@ -21,8 +23,13 @@
 #' @param strata <[`tidy-select`][tidyselect::language]> Factor or character
 #'   columns that define the strata, e.g. `c(STRAT1, STRAT2)`. The default
 #'   `NULL` gives an unstratified test.
+#' @param method How to compare more than two arms, one of:
+#'   - `"pairwise"`: each arm against the reference arm, in a separate test of
+#'     the rows of those two arms.
+#'   - `"global"`: all arms in one test.
 #' @param reference_level A single string: the level of `group` that the other
-#'   arms are compared against. The default `NULL` uses the first level.
+#'   arms are compared against. The default `NULL` uses the first level. Only
+#'   for `method = "pairwise"`.
 #' @param alternative The alternative hypothesis, one of:
 #'   - `"two_sided"`: the arm and the reference arm differ.
 #'   - `"lesser"`: the arm has fewer events than expected (O - E < 0), i.e. a
@@ -81,6 +88,7 @@ censored_logrank_test <- function(
   group,
   ...,
   strata = NULL,
+  method = c("pairwise", "global"),
   reference_level = NULL,
   alternative = c("two_sided", "lesser", "greater"),
   weights = c("log_rank", "peto_peto"),
@@ -95,7 +103,20 @@ censored_logrank_test <- function(
 
   rlang::check_dots_empty()
   rlang::check_data_frame(data)
+  method <- rlang::arg_match(method)
   alternative <- rlang::arg_match(alternative)
+  if (method == "global" && alternative != "two_sided") {
+    cli::cli_abort(
+      "{.code method = \"global\"} needs {.code alternative = \"two_sided\"},
+       not {.val {alternative}}."
+    )
+  }
+  if (method == "global" && !is.null(reference_level)) {
+    cli::cli_abort(
+      "{.arg reference_level} can't be used with {.code method = \"global\"},
+       which tests all arms at once."
+    )
+  }
   weights <- rlang::arg_match(weights)
   rho <- switch(weights, log_rank = 0, peto_peto = 1)
   rlang::check_bool(na_rm)
@@ -130,7 +151,9 @@ censored_logrank_test <- function(
   # The reference arm comes from the arms in the data, so that missing values
   # can't change it.
   arms_in_data <- levels(factor(group))
-  reference_level <- check_level(reference_level, factor(group))
+  if (method == "pairwise") {
+    reference_level <- check_level(reference_level, factor(group))
+  }
 
   # The analysis data has only the variables of the analysis, so that missing
   # values elsewhere in `data` don't remove rows.
@@ -150,7 +173,7 @@ censored_logrank_test <- function(
   group <- factor(analysis$.group)
 
   dropped_arms <- setdiff(arms_in_data, levels(group))
-  if (reference_level %in% dropped_arms) {
+  if (!is.null(reference_level) && reference_level %in% dropped_arms) {
     cli::cli_abort(
       "The reference arm {.val {reference_level}} has no rows without missing
        values."
@@ -159,8 +182,7 @@ censored_logrank_test <- function(
   if (length(dropped_arms) > 0) {
     cli::cli_warn(
       "{cli::qty(dropped_arms)}The arm{?s} {.val {dropped_arms}} {?has/have} no
-       rows without missing values and {?is/are} not compared with the
-       reference arm."
+       rows without missing values and {?is/are} left out of the analysis."
     )
   }
   if (nlevels(group) < 2) {
@@ -225,17 +247,22 @@ censored_logrank_test <- function(
     strata = c(sas_strata, paste0("test=", sas_test))
   )
 
-  # Each arm is compared against the reference arm. With more than two arms,
-  # each comparison uses only the rows of those two arms.
-  arms <- setdiff(levels(group), reference_level)
-
-  compare_arm <- function(arm) {
+  # Each test compares the arms in `arms`: two arms per test for
+  # `method = "pairwise"` (the reference arm and one other arm), all arms for
+  # `method = "global"`. A test of some of the arms uses only their rows.
+  fit_arms <- function(arms) {
     subset_expr <- NULL
     subset <- NULL
-    if (length(arms) > 1) {
-      arm_levels <- rlang::call2("c", reference_level, arm)
-      subset_expr <- list(subset = rlang::expr(!!group_expr %in% !!arm_levels))
-      subset <- list(subset = rlang::expr(.group %in% !!arm_levels))
+    if (length(arms) < nlevels(group)) {
+      arms_call <- rlang::call2("c", !!!arms)
+      subset_expr <- list(subset = rlang::expr(!!group_expr %in% !!arms_call))
+      subset <- list(subset = rlang::expr(.group %in% !!arms_call))
+      code_sas$where <- paste0(
+        sas_group,
+        " in (",
+        paste0("\"", arms, "\"", collapse = ", "),
+        ")"
+      )
     }
     code_r <- rlang::call2(
       "survdiff",
@@ -265,26 +292,30 @@ censored_logrank_test <- function(
     )
     fit$call <- code_r
 
-    if (length(arms) > 1) {
-      code_sas$where <- paste0(
-        sas_group,
-        " in (",
-        paste0("\"", c(reference_level, arm), "\"", collapse = ", "),
-        ")"
-      )
-    }
-
-    if (logrank_test_row(fit, reference_level)$variance > 0) {
+    if (can_compute_logrank(fit)) {
       purrr::walk(survdiff_warnings, warning)
+    } else if (length(arms) == 2) {
+      cli::cli_warn(
+        "The test of {.val {arms[2]}} vs. {.val {arms[1]}} can't be computed:
+         no events happened while both arms were at risk."
+      )
     } else {
       cli::cli_warn(
-        "The test of {.val {arm}} vs. {.val {reference_level}} can't be
-         computed: no events happened while both arms were at risk."
+        "The global test can't be computed: no events happened while at least
+         two arms were at risk."
       )
     }
     list(fit = fit, code_r = code_r, code_sas = code_sas)
   }
-  comparisons <- purrr::map(arms, compare_arm)
+  tested_arms <- switch(
+    method,
+    pairwise = purrr::map(
+      setdiff(levels(group), reference_level),
+      \(arm) c(reference_level, arm)
+    ),
+    global = list(levels(group))
+  )
+  comparisons <- purrr::map(tested_arms, fit_arms)
 
   # ----------------------------------------------------------------------------
 
@@ -295,6 +326,7 @@ censored_logrank_test <- function(
     ),
     results = purrr::map(comparisons, "fit"),
     options = list(
+      method = method,
       alternative = alternative,
       weights = weights,
       reference_level = reference_level,
@@ -311,6 +343,9 @@ censored_logrank_test <- function(
 
 #' @export
 tidy.censored_logrank_test <- function(x, ...) {
+  if (x$options$method == "global") {
+    return(logrank_global_row(x$results[[1]]))
+  }
   reference_level <- x$options$reference_level
   tests <- purrr::map(x$results, \(fit) logrank_test_row(fit, reference_level))
   tests <- purrr::list_rbind(tests)
@@ -323,6 +358,30 @@ tidy.censored_logrank_test <- function(x, ...) {
     greater = stats::pnorm(tests$statistic, lower.tail = FALSE)
   )
   tests
+}
+
+# The test can't be computed if no events happened while at least two arms
+# were at risk: then all variances are 0.
+can_compute_logrank <- function(fit) {
+  any(diag(as.matrix(fit$var)) > 0)
+}
+
+# The chi-square test of a `survdiff()` fit of all arms, with the degrees of
+# freedom of `print.survdiff()`: the number of arms with expected events,
+# minus 1.
+logrank_global_row <- function(fit) {
+  if (!can_compute_logrank(fit)) {
+    return(tibble::tibble(
+      statistic = NA_real_,
+      parameter = NA_real_,
+      p.value = NA_real_
+    ))
+  }
+  tibble::tibble(
+    statistic = fit$chisq,
+    parameter = sum(rowSums(as.matrix(fit$exp)) > 0) - 1,
+    p.value = fit$pvalue
+  )
 }
 
 # O - E and its variance for the arm that a `survdiff()` fit of two arms
@@ -355,12 +414,17 @@ print.censored_logrank_test <- function(x, ...) {
     greater = "one-sided, greater"
   )
   details <- paste(
-    c(if (length(x$options$strata) > 0) "stratified", sides),
+    c(
+      if (x$options$method == "global") "global",
+      if (length(x$options$strata) > 0) "stratified",
+      sides
+    ),
     collapse = ", "
   )
-  cli::cli_inform(
-    "{test} ({details}), reference: {x$options$reference_level}"
-  )
+  reference <- if (x$options$method == "pairwise") {
+    paste0(", reference: ", x$options$reference_level)
+  }
+  cli::cli_inform("{test} ({details}){reference}")
   report_missing_simple(x)
   invisible(x)
 }

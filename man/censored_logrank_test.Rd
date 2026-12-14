@@ -11,6 +11,7 @@ censored_logrank_test(
   group,
   ...,
   strata = NULL,
+  method = c("pairwise", "global"),
   reference_level = NULL,
   alternative = c("two_sided", "lesser", "greater"),
   weights = c("log_rank", "peto_peto"),
@@ -37,8 +38,16 @@ arms: a factor or character vector.}
 columns that define the strata, e.g. \code{c(STRAT1, STRAT2)}. The default
 \code{NULL} gives an unstratified test.}
 
+\item{method}{How to compare more than two arms, one of:
+\itemize{
+\item \code{"pairwise"}: each arm against the reference arm, in a separate test of
+the rows of those two arms.
+\item \code{"global"}: all arms in one test.
+}}
+
 \item{reference_level}{A single string: the level of \code{group} that the other
-arms are compared against. The default \code{NULL} uses the first level.}
+arms are compared against. The default \code{NULL} uses the first level. Only
+for \code{method = "pairwise"}.}
 
 \item{alternative}{The alternative hypothesis, one of:
 \itemize{
@@ -95,14 +104,16 @@ direction that \code{alternative = "lesser"} tests.
 }
 }
 \description{
-Compares the survival of each treatment arm with a reference arm, using a
-log-rank test. This is a wrapper around \code{\link[survival:survdiff]{survival::survdiff()}} that takes a
-data frame and its columns.
+Compares the survival of treatment arms with a log-rank test. This is a
+wrapper around \code{\link[survival:survdiff]{survival::survdiff()}} that takes a data frame and its
+columns.
 }
 \details{
-With more than two arms, each arm is compared with the reference arm in a
-separate test that uses only the rows of those two arms. The p-values are
-not adjusted for multiple comparisons.
+With two arms, both methods give the same test. With more than two arms,
+\code{method = "pairwise"} compares each arm with the reference arm in a separate
+test that uses only the rows of those two arms. The p-values are not
+adjusted for multiple comparisons. \code{method = "global"} tests whether any of
+the arms differ, in one test of all arms.
 \subsection{ADaM data}{
 
 ADaM's censoring variable \code{CNSR} has the opposite coding of \code{event}: 0 for

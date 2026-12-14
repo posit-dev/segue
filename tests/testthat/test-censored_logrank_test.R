@@ -245,6 +245,56 @@ test_that("censored_logrank_test() compares each arm against the reference", {
   )
 })
 
+test_that("censored_logrank_test() runs a global test of all arms", {
+  skip_if_not_installed("survival")
+  adtte3 <- simulate_adtte3()
+  res <- censored_logrank_test(
+    adtte3,
+    AVAL,
+    CNSR == 0,
+    TRT01P,
+    strata = STRAT1,
+    method = "global"
+  )
+  fit <- survival::survdiff(
+    survival::Surv(AVAL, CNSR == 0) ~ TRT01P + survival::strata(STRAT1),
+    data = adtte3
+  )
+
+  expect_named(tidy(res), c("statistic", "parameter", "p.value"))
+  expect_equal(tidy(res)$statistic, fit$chisq)
+  expect_equal(tidy(res)$parameter, 2)
+  expect_equal(tidy(res)$p.value, fit$pvalue)
+  expect_length(res$results, 1)
+  expect_equal(res$options$method, "global")
+  expect_null(res$options$reference_level)
+  expect_equal(
+    res$code$r,
+    list(quote(survival::survdiff(
+      Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1),
+      data = data,
+      rho = 0
+    )))
+  )
+  expect_null(res$code$sas[[1]]$where)
+})
+
+test_that("censored_logrank_test() gives the same p-value for both methods with two arms", {
+  skip_if_not_installed("survival")
+  adtte <- simulate_adtte()
+  pairwise <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
+  global <- censored_logrank_test(
+    adtte,
+    AVAL,
+    CNSR == 0,
+    TRT01P,
+    method = "global"
+  )
+
+  expect_equal(tidy(global)$p.value, tidy(pairwise)$p.value)
+  expect_equal(tidy(global)$parameter, 1)
+})
+
 test_that("censored_logrank_test() handles a reference arm that isn't first", {
   skip_if_not_installed("survival")
   adtte3 <- simulate_adtte3()
@@ -277,6 +327,7 @@ test_that("censored_logrank_test() returns a segue object", {
   expect_equal(
     res$options,
     list(
+      method = "pairwise",
       alternative = "two_sided",
       weights = "log_rank",
       reference_level = "Control",
@@ -390,6 +441,20 @@ test_that("censored_logrank_test() returns NA if a test can't be computed", {
   no_events$CNSR <- 1
   expect_snapshot(
     res <- censored_logrank_test(no_events, AVAL, CNSR == 0, TRT01P)
+  )
+  expect_identical(tidy(res)$statistic, NA_real_)
+  expect_identical(tidy(res)$p.value, NA_real_)
+
+  no_events3 <- simulate_adtte3()
+  no_events3$CNSR <- 1
+  expect_snapshot(
+    res <- censored_logrank_test(
+      no_events3,
+      AVAL,
+      CNSR == 0,
+      TRT01P,
+      method = "global"
+    )
   )
   expect_identical(tidy(res)$statistic, NA_real_)
   expect_identical(tidy(res)$p.value, NA_real_)
@@ -536,6 +601,32 @@ test_that("censored_logrank_test() validates inputs", {
   )
   expect_snapshot(
     error = TRUE,
+    censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, method = "all")
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      adtte,
+      AVAL,
+      CNSR == 0,
+      TRT01P,
+      method = "global",
+      alternative = "lesser"
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      adtte,
+      AVAL,
+      CNSR == 0,
+      TRT01P,
+      method = "global",
+      reference_level = "Control"
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
     censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, na_rm = "yes")
   )
 })
@@ -558,6 +649,21 @@ test_that("censored_logrank_test() print method", {
       strata = STRAT1,
       alternative = "lesser",
       weights = "peto_peto"
+    ))
+  )
+})
+
+test_that("censored_logrank_test() print method for the global test", {
+  skip_if_not_installed("survival")
+  adtte3 <- simulate_adtte3()
+  expect_snapshot(
+    print(censored_logrank_test(
+      adtte3,
+      AVAL,
+      CNSR == 0,
+      TRT01P,
+      strata = STRAT1,
+      method = "global"
     ))
   )
 })
@@ -595,6 +701,16 @@ test_that("censored_logrank_test() shows R and SAS code", {
       CNSR == 0,
       TRT01P,
       strata = STRAT1
+    ))
+  )
+  expect_snapshot(
+    translate(censored_logrank_test(
+      adtte3,
+      AVAL,
+      CNSR == 0,
+      TRT01P,
+      strata = STRAT1,
+      method = "global"
     ))
   )
 })
