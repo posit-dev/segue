@@ -61,11 +61,10 @@ higher hazard than the reference arm under proportional hazards.
 \item{weights}{The weights for the event times, one of:
 \itemize{
 \item \code{"log_rank"}: equal weights, the standard log-rank test
-(\code{survdiff(rho = 0)}).
+(\code{survdiff(rho = 0)}, SAS \code{TEST=LOGRANK}).
 \item \code{"peto_peto"}: weights by the Kaplan-Meier estimate of survival, which
-emphasizes early differences (\code{survdiff(rho = 1)}). This is the
-Fleming-Harrington G(1, 0) test, i.e. SAS \code{TEST=FLEMING(1,0)} in
-\verb{PROC LIFETEST}, \emph{not} SAS \code{TEST=PETO}.
+emphasizes early differences (\code{survdiff(rho = 1)}, SAS
+\code{TEST=FLEMING(1,0)}, not SAS \code{TEST=PETO}; see Details).
 }
 
 The weights decide which event times count most, so with non-proportional
@@ -119,13 +118,107 @@ With two arms, both methods give the same test. With more than two arms,
 test that uses only the rows of those two arms. The p-values are not
 adjusted for multiple comparisons. \code{method = "global"} tests whether any of
 the arms differ, in one test of all arms.
+
+The test is computed by \code{\link[survival:survdiff]{survival::survdiff()}}. \code{\link[=translate]{translate()}} shows the R
+code and the equivalent SAS code for \verb{PROC LIFETEST}.
+
+\subsection{Weights: \code{"log_rank"} and \code{"peto_peto"}}{
+
+The log-rank test (Mantel 1966; named by Peto and Peto 1972) compares
+the observed number of events in each arm with the number expected if
+all arms had the same survival, with equal weights for all event times.
+It is the most powerful rank test when the hazards are proportional.
+
+\code{weights = "peto_peto"} weights each event time by the Kaplan-Meier
+estimate of survival of all arms combined, just before that time. Early
+event times, when more patients are still event-free, count more. This
+is the G(1, 0) test of the Harrington and Fleming (1982) family:
+\itemize{
+\item In R, it is \code{survival::survdiff(rho = 1)}.
+\item In SAS, it is \code{TEST=FLEMING(1,0)} in \verb{PROC LIFETEST}, which uses the
+same weights.
+}
+
+SAS’s \code{TEST=PETO} is a different test. Its weights come from a survival
+estimate with \eqn{n + 1} instead of \eqn{n} patients at risk in the
+denominator, and that includes the current event time. Its results are
+therefore close to, but not the same as, those of
+\code{weights = "peto_peto"}.
+}
+
+\subsection{More than two arms: \code{"pairwise"} and \code{"global"}}{
+
+With \code{method = "global"}, all arms are compared in one test: whether the
+survival of any arm differs. The statistic has a chi-square distribution
+with one degree of freedom less than the number of arms (with expected
+events). This is what \code{survival::survdiff()} and \verb{PROC LIFETEST} compute
+by default.
+
+With \code{method = "pairwise"}, each arm is compared with the reference arm
+in a separate two-arm test, on only the rows of those two arms. Patients
+of the other arms aren’t in the risk sets. The equivalent SAS code is
+one \verb{PROC LIFETEST} per comparison, with a \code{WHERE} statement that keeps
+the two arms, as \code{\link[=translate]{translate()}} shows. The p-values are
+not adjusted for multiple comparisons, so that the multiplicity
+adjustment of the statistical analysis plan can be applied to them.
+
+The \verb{DIFF=} and \verb{ADJUST=} options of the \code{STRATA} statement in
+\verb{PROC LIFETEST} compare pairs of arms in a different way. They use the
+statistics of the global test of all arms, so the risk sets include the
+patients of all arms, and their p-values differ from those of
+\code{method = "pairwise"}.
+}
+
+\subsection{Two-sided and one-sided tests}{
+
+Two-sided tests report the chi-square statistic, as
+\code{survival::survdiff()} and \verb{PROC LIFETEST} do.
+
+A one-sided test needs the direction of the difference, which the
+chi-square statistic doesn’t have. One-sided tests therefore use the z
+statistic of the arm, \eqn{(O - E) / \sqrt{V}}{(O - E) / sqrt(V)}, where
+\eqn{O - E}{O - E} is the observed minus the expected number of events
+(weighted, for weighted tests) and \eqn{V} its variance. \verb{PROC LIFETEST}
+reports only two-sided tests. Its rank statistics (the \code{HomStats} ODS
+table) are \eqn{O - E}{O - E} for each arm, and their covariance matrix
+(e.g. the \code{LogrankHomCov} ODS table) holds \eqn{V}, so the z statistic
+can be computed from them.
+}
+
+\subsection{Stratified tests}{
+
+With \code{strata}, \eqn{O - E}{O - E} and its variance are computed within
+each stratum and then summed over the strata. \verb{PROC LIFETEST} does the
+same with \verb{STRATA strata / GROUP=group}.
+}
+
 \subsection{ADaM data}{
 
-ADaM's censoring variable \code{CNSR} has the opposite coding of \code{event}: 0 for
-events and positive values for censored observations, with one code per
-reason for censoring. Use \code{event = CNSR == 0} rather than \code{event = CNSR}.
+ADaM’s censoring variable \code{CNSR} has the opposite coding of \code{event}: 0
+for events and positive values for censored observations, with one code
+per reason for censoring. Use \code{event = CNSR == 0} rather than
+\code{event = CNSR}.
 }
+}
+\references{
+Harrington, D. P., and Fleming, T. R. 1982. "A Class of Rank Test
+Procedures for Censored Survival Data." \emph{Biometrika} 69 (3): 553-566.
+\doi{10.1093/biomet/69.3.553}.
+
+Mantel, N. 1966. "Evaluation of Survival Data and Two New Rank Order
+Statistics Arising in Its Consideration." \emph{Cancer Chemotherapy Reports} 50
+(3): 163-170.
+
+Peto, R., and Peto, J. 1972. "Asymptotically Efficient Rank Invariant Test
+Procedures." \emph{Journal of the Royal Statistical Society, Series A} 135 (2):
+185-207. \doi{10.2307/2344317}.
+
+SAS Institute Inc. 2015. "The LIFETEST Procedure." In \emph{SAS/STAT 14.1 User's
+Guide}. SAS Institute Inc., Cary, NC.
+
+CAMIS Working Group. "R vs SAS: Weighted Log-Rank Tests."
+\url{https://psiaims.github.io/CAMIS/Comp/r-sas\%20weighted\%20logrank.html}
 }
 \seealso{
-\code{\link[survival:survdiff]{survival::survdiff()}}
+\code{\link[survival:Surv]{survival::Surv()}}, \code{\link[survival:survdiff]{survival::survdiff()}}
 }

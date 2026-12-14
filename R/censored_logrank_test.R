@@ -38,11 +38,10 @@
 #'     higher hazard than the reference arm under proportional hazards.
 #' @param weights The weights for the event times, one of:
 #'   - `"log_rank"`: equal weights, the standard log-rank test
-#'     (`survdiff(rho = 0)`).
+#'     (`survdiff(rho = 0)`, SAS `TEST=LOGRANK`).
 #'   - `"peto_peto"`: weights by the Kaplan-Meier estimate of survival, which
-#'     emphasizes early differences (`survdiff(rho = 1)`). This is the
-#'     Fleming-Harrington G(1, 0) test, i.e. SAS `TEST=FLEMING(1,0)` in
-#'     `PROC LIFETEST`, *not* SAS `TEST=PETO`.
+#'     emphasizes early differences (`survdiff(rho = 1)`, SAS
+#'     `TEST=FLEMING(1,0)`, not SAS `TEST=PETO`; see Details).
 #'
 #'   The weights decide which event times count most, so with non-proportional
 #'   hazards the weighted and the unweighted test can lead to different
@@ -53,11 +52,10 @@
 #'   matter. If `FALSE`, missing values in these variables are an error.
 #'
 #' @details
-#' ## ADaM data
+#' The test is computed by [survival::survdiff()]. [translate()] shows the R
+#' code and the equivalent SAS code for `PROC LIFETEST`.
 #'
-#' ADaM's censoring variable `CNSR` has the opposite coding of `event`: 0 for
-#' events and positive values for censored observations, with one code per
-#' reason for censoring. Use `event = CNSR == 0` rather than `event = CNSR`.
+#' @includeRmd man/_rmd/censored_logrank_test.Rmd
 #'
 #' @return An object with classes `"censored_logrank_test"` and
 #'   `"segue_object"` with elements
@@ -84,7 +82,25 @@
 #'     - `alternative`: the alternative hypothesis.
 #'   - `data_characteristics`: characteristics of the data.
 #'   - `options`: records options that were used by the function.
-#' @seealso [survival::survdiff()]
+#' @seealso [survival::Surv()], [survival::survdiff()]
+#' @references
+#' Harrington, D. P., and Fleming, T. R. 1982. "A Class of Rank Test
+#' Procedures for Censored Survival Data." _Biometrika_ 69 (3): 553-566.
+#' \doi{10.1093/biomet/69.3.553}.
+#'
+#' Mantel, N. 1966. "Evaluation of Survival Data and Two New Rank Order
+#' Statistics Arising in Its Consideration." _Cancer Chemotherapy Reports_ 50
+#' (3): 163-170.
+#'
+#' Peto, R., and Peto, J. 1972. "Asymptotically Efficient Rank Invariant Test
+#' Procedures." _Journal of the Royal Statistical Society, Series A_ 135 (2):
+#' 185-207. \doi{10.2307/2344317}.
+#'
+#' SAS Institute Inc. 2015. "The LIFETEST Procedure." In _SAS/STAT 14.1 User's
+#' Guide_. SAS Institute Inc., Cary, NC.
+#'
+#' CAMIS Working Group. "R vs SAS: Weighted Log-Rank Tests."
+#' \url{https://psiaims.github.io/CAMIS/Comp/r-sas\%20weighted\%20logrank.html}
 #' @export
 censored_logrank_test <- function(
   data,
