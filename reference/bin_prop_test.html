@@ -112,7 +112,7 @@ and must be one of <code>"two_sided"</code>, <code>"greater"</code>, or <code>"l
     <h2>Value</h2>
     <p>An object with classes <code>"bin_prop_test"</code> and <code>"segue_object"</code> with
 elements</p><ul><li><p><code>code</code>: contains code in R and SAS for <code><a href="translate.html">translate()</a></code>.</p></li>
-<li><p><code>results</code>: the results,</p></li>
+<li><p><code>results</code>: a list with the results,</p></li>
 <li><p><code>data_characteristics</code>: characteristics of the data.</p></li>
 <li><p><code>options</code>: records options that were used by the function.</p></li>
 </ul></div>
@@ -136,7 +136,7 @@ x)\) and \(P(X \ge x)\).</p></li>
 </ol><ul><li><p><code><a href="https://rdrr.io/r/stats/binom.test.html" class="external-link">binom.test()</a></code> returns whichever tail you ask for.</p></li>
 <li><p><code>Proc Freq</code> keeps only the smaller tail, in variables <code>XPL_BIN</code> or
 <code>XPR_BIN</code>, and leaves the other variable missing.</p></li>
-</ul><ol><li><p>Two-sided p-values.</p></li>
+</ul><ol><li><p>Two-sided p-values.\</p></li>
 </ol><ul><li><p><code><a href="https://rdrr.io/r/stats/binom.test.html" class="external-link">binom.test()</a></code> uses the “minlike” method (short for
 “minimum likelihood”): it adds the probabilities of every outcome no
 more likely than the observed one.</p></li>
