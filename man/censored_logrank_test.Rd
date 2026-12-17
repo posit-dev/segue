@@ -11,7 +11,7 @@ censored_logrank_test(
   group,
   ...,
   strata = NULL,
-  method = c("pairwise", "global"),
+  method = c("global", "pairwise"),
   reference_level = NULL,
   alternative = c("two_sided", "lesser", "greater"),
   weights = c("log_rank", "peto_peto"),
@@ -21,35 +21,37 @@ censored_logrank_test(
 \arguments{
 \item{data}{A data frame.}
 
-\item{time}{<\code{\link[rlang:args_data_masking]{data-masking}}> The time to the
-event or to censoring: non-negative, finite numbers.}
+\item{time}{One numeric column of \code{data} for the time to the event or to
+censoring, with non-negative, finite values. Uses
+<\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
 
-\item{event}{<\code{\link[rlang:args_data_masking]{data-masking}}> The event status,
-with the codes of \code{\link[survival:Surv]{survival::Surv()}} for right-censored data: \code{TRUE} or 1
-for events and \code{FALSE} or 0 for censored observations, or 2 for events and
-1 for censored observations. See the section on ADaM data in Details.}
+\item{event}{One column of \code{data} with whole numbers for the event status:
+0 for censored and 1 for an event. Uses
+<\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
 
-\item{group}{<\code{\link[rlang:args_data_masking]{data-masking}}> The treatment
-arms: a factor or character vector.}
+\item{group}{One factor or character column of \code{data} for the treatment
+arms. Uses <\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
 
 \item{...}{Not currently used.}
 
-\item{strata}{<\code{\link[tidyselect:language]{tidy-select}}> Factor or character
-columns that define the strata, e.g. \code{c(STRAT1, STRAT2)}. The default
+\item{strata}{Zero or more factor or character columns of \code{data} that
+define the strata, e.g. \code{c(STRAT1, STRAT2)}. Uses
+<\code{\link[tidyselect:language]{tidy-select}}> to specify the values. The default
 \code{NULL} gives an unstratified test.}
 
 \item{method}{How to compare more than two arms, one of:
 \itemize{
+\item \code{"global"} (the default): all arms in one test.
 \item \code{"pairwise"}: each arm against the reference arm, in a separate test of
 the rows of those two arms.
-\item \code{"global"}: all arms in one test.
 }}
 
 \item{reference_level}{A single string: the level of \code{group} that the other
 arms are compared against. The default \code{NULL} uses the first level. Only
 for \code{method = "pairwise"}.}
 
-\item{alternative}{The alternative hypothesis, one of:
+\item{alternative}{The alternative hypothesis, one of the following. The
+one-sided alternatives need \code{method = "pairwise"}.
 \itemize{
 \item \code{"two_sided"}: the arm and the reference arm differ.
 \item \code{"lesser"}: the arm has fewer events than expected (O - E < 0), i.e. a
@@ -72,9 +74,9 @@ hazards the weighted and the unweighted test can lead to different
 conclusions.}
 
 \item{na_rm}{A single logical. If \code{TRUE} (the default), rows with missing
-values in \code{time}, \code{event}, \code{group}, or \code{strata} are removed, and their
-number is reported. Missing values in other columns of \code{data} don't
-matter. If \code{FALSE}, missing values in these variables are an error.}
+values in the \code{time}, \code{event}, \code{group}, or \code{strata} columns are removed,
+and their number is reported. Missing values in other columns of \code{data}
+don't matter. If \code{FALSE}, missing values in these columns are an error.}
 }
 \value{
 An object with classes \code{"censored_logrank_test"} and
@@ -113,14 +115,16 @@ wrapper around \code{\link[survival:survdiff]{survival::survdiff()}} that takes 
 columns.
 }
 \details{
-With two arms, both methods give the same test. With more than two arms,
-\code{method = "pairwise"} compares each arm with the reference arm in a separate
-test that uses only the rows of those two arms. The p-values are not
-adjusted for multiple comparisons. \code{method = "global"} tests whether any of
-the arms differ, in one test of all arms.
+With more than two arms, the default \code{method = "global"} tests whether any
+of the arms differ, in one test of all arms. \code{method = "pairwise"} compares
+each arm with the reference arm in a separate test that uses only the rows of
+those two arms. The p-values are not adjusted for multiple comparisons. With
+two arms, both methods give the same test.
+
+Only right-censored data are allowed.
 
 The test is computed by \code{\link[survival:survdiff]{survival::survdiff()}}. \code{\link[=translate]{translate()}} shows the R
-code and the equivalent SAS code for \verb{PROC LIFETEST}.
+code and the equivalent SAS code for \verb{Proc Lifetest}.
 
 \subsection{Weights: \code{"log_rank"} and \code{"peto_peto"}}{
 
@@ -135,7 +139,7 @@ event times, when more patients are still event-free, count more. This
 is the G(1, 0) test of the Harrington and Fleming (1982) family:
 \itemize{
 \item In R, it is \code{survival::survdiff(rho = 1)}.
-\item In SAS, it is \code{TEST=FLEMING(1,0)} in \verb{PROC LIFETEST}, which uses the
+\item In SAS, it is \code{TEST=FLEMING(1,0)} in \verb{Proc Lifetest}, which uses the
 same weights.
 }
 
@@ -146,24 +150,24 @@ therefore close to, but not the same as, those of
 \code{weights = "peto_peto"}.
 }
 
-\subsection{More than two arms: \code{"pairwise"} and \code{"global"}}{
+\subsection{More than two arms: \code{"global"} and \code{"pairwise"}}{
 
-With \code{method = "global"}, all arms are compared in one test: whether the
-survival of any arm differs. The statistic has a chi-square distribution
-with one degree of freedom less than the number of arms (with expected
-events). This is what \code{survival::survdiff()} and \verb{PROC LIFETEST} compute
-by default.
+With \code{method = "global"} (the default), all arms are compared in one
+test: whether the survival of any arm differs. The statistic has a
+chi-square distribution with one degree of freedom less than the number
+of arms (with expected events). This is what \code{survival::survdiff()} and
+\verb{Proc Lifetest} compute by default.
 
 With \code{method = "pairwise"}, each arm is compared with the reference arm
 in a separate two-arm test, on only the rows of those two arms. Patients
 of the other arms aren’t in the risk sets. The equivalent SAS code is
-one \verb{PROC LIFETEST} per comparison, with a \code{WHERE} statement that keeps
+one \verb{Proc Lifetest} per comparison, with a \code{WHERE} statement that keeps
 the two arms, as \code{\link[=translate]{translate()}} shows. The p-values are
 not adjusted for multiple comparisons, so that the multiplicity
 adjustment of the statistical analysis plan can be applied to them.
 
 The \verb{DIFF=} and \verb{ADJUST=} options of the \code{STRATA} statement in
-\verb{PROC LIFETEST} compare pairs of arms in a different way. They use the
+\verb{Proc Lifetest} compare pairs of arms in a different way. They use the
 statistics of the global test of all arms, so the risk sets include the
 patients of all arms, and their p-values differ from those of
 \code{method = "pairwise"}.
@@ -172,32 +176,32 @@ patients of all arms, and their p-values differ from those of
 \subsection{Two-sided and one-sided tests}{
 
 Two-sided tests report the chi-square statistic, as
-\code{survival::survdiff()} and \verb{PROC LIFETEST} do.
+\code{survival::survdiff()} and \verb{Proc Lifetest} do.
 
 A one-sided test needs the direction of the difference, which the
 chi-square statistic doesn’t have. One-sided tests therefore use the z
 statistic of the arm, \eqn{(O - E) / \sqrt{V}}{(O - E) / sqrt(V)}, where
 \eqn{O - E}{O - E} is the observed minus the expected number of events
-(weighted, for weighted tests) and \eqn{V} its variance. \verb{PROC LIFETEST}
+(weighted, for weighted tests) and \eqn{V} its variance. \verb{Proc Lifetest}
 reports only two-sided tests. Its rank statistics (the \code{HomStats} ODS
 table) are \eqn{O - E}{O - E} for each arm, and their covariance matrix
 (e.g. the \code{LogrankHomCov} ODS table) holds \eqn{V}, so the z statistic
 can be computed from them.
 }
 
+\subsection{Right-censored data}{
+
+Only right-censored data are allowed: \code{event} is 0 for rows censored at
+\code{time} and 1 for rows with an event at \code{time}. The R code uses
+\code{Surv(time, event)}, and the SAS code uses \code{time*event(0)}, where \code{(0)}
+gives the \code{event} value of censored rows.
+}
+
 \subsection{Stratified tests}{
 
 With \code{strata}, \eqn{O - E}{O - E} and its variance are computed within
-each stratum and then summed over the strata. \verb{PROC LIFETEST} does the
+each stratum and then summed over the strata. \verb{Proc Lifetest} does the
 same with \verb{STRATA strata / GROUP=group}.
-}
-
-\subsection{ADaM data}{
-
-ADaM’s censoring variable \code{CNSR} has the opposite coding of \code{event}: 0
-for events and positive values for censored observations, with one code
-per reason for censoring. Use \code{event = CNSR == 0} rather than
-\code{event = CNSR}.
 }
 }
 \references{

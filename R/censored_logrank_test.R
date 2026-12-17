@@ -4,33 +4,37 @@
 #' wrapper around [survival::survdiff()] that takes a data frame and its
 #' columns.
 #'
-#' With two arms, both methods give the same test. With more than two arms,
-#' `method = "pairwise"` compares each arm with the reference arm in a separate
-#' test that uses only the rows of those two arms. The p-values are not
-#' adjusted for multiple comparisons. `method = "global"` tests whether any of
-#' the arms differ, in one test of all arms.
+#' With more than two arms, the default `method = "global"` tests whether any
+#' of the arms differ, in one test of all arms. `method = "pairwise"` compares
+#' each arm with the reference arm in a separate test that uses only the rows of
+#' those two arms. The p-values are not adjusted for multiple comparisons. With
+#' two arms, both methods give the same test.
+#'
+#' Only right-censored data are allowed.
 #'
 #' @param data A data frame.
-#' @param time <[`data-masking`][rlang::args_data_masking]> The time to the
-#'   event or to censoring: non-negative, finite numbers.
-#' @param event <[`data-masking`][rlang::args_data_masking]> The event status,
-#'   with the codes of [survival::Surv()] for right-censored data: `TRUE` or 1
-#'   for events and `FALSE` or 0 for censored observations, or 2 for events and
-#'   1 for censored observations. See the section on ADaM data in Details.
-#' @param group <[`data-masking`][rlang::args_data_masking]> The treatment
-#'   arms: a factor or character vector.
+#' @param time One numeric column of `data` for the time to the event or to
+#'  censoring, with non-negative, finite values. Uses
+#'  <[`tidy-select`][tidyselect::language]> to specify the value.
+#' @param event One column of `data` with whole numbers for the event status:
+#'  0 for censored and 1 for an event. Uses
+#'  <[`tidy-select`][tidyselect::language]> to specify the value.
+#' @param group One factor or character column of `data` for the treatment
+#'  arms. Uses <[`tidy-select`][tidyselect::language]> to specify the value.
 #' @param ... Not currently used.
-#' @param strata <[`tidy-select`][tidyselect::language]> Factor or character
-#'   columns that define the strata, e.g. `c(STRAT1, STRAT2)`. The default
+#' @param strata Zero or more factor or character columns of `data` that
+#'   define the strata, e.g. `c(STRAT1, STRAT2)`. Uses
+#'   <[`tidy-select`][tidyselect::language]> to specify the values. The default
 #'   `NULL` gives an unstratified test.
 #' @param method How to compare more than two arms, one of:
+#'   - `"global"` (the default): all arms in one test.
 #'   - `"pairwise"`: each arm against the reference arm, in a separate test of
 #'     the rows of those two arms.
-#'   - `"global"`: all arms in one test.
 #' @param reference_level A single string: the level of `group` that the other
 #'   arms are compared against. The default `NULL` uses the first level. Only
 #'   for `method = "pairwise"`.
-#' @param alternative The alternative hypothesis, one of:
+#' @param alternative The alternative hypothesis, one of the following. The
+#'   one-sided alternatives need `method = "pairwise"`.
 #'   - `"two_sided"`: the arm and the reference arm differ.
 #'   - `"lesser"`: the arm has fewer events than expected (O - E < 0), i.e. a
 #'     lower hazard than the reference arm under proportional hazards.
@@ -47,13 +51,13 @@
 #'   hazards the weighted and the unweighted test can lead to different
 #'   conclusions.
 #' @param na_rm A single logical. If `TRUE` (the default), rows with missing
-#'   values in `time`, `event`, `group`, or `strata` are removed, and their
-#'   number is reported. Missing values in other columns of `data` don't
-#'   matter. If `FALSE`, missing values in these variables are an error.
+#'   values in the `time`, `event`, `group`, or `strata` columns are removed,
+#'   and their number is reported. Missing values in other columns of `data`
+#'   don't matter. If `FALSE`, missing values in these columns are an error.
 #'
 #' @details
 #' The test is computed by [survival::survdiff()]. [translate()] shows the R
-#' code and the equivalent SAS code for `PROC LIFETEST`.
+#' code and the equivalent SAS code for `Proc Lifetest`.
 #'
 #' @includeRmd man/_rmd/censored_logrank_test.Rmd
 #'
@@ -109,19 +113,13 @@ censored_logrank_test <- function(
   group,
   ...,
   strata = NULL,
-  method = c("pairwise", "global"),
+  method = c("global", "pairwise"),
   reference_level = NULL,
   alternative = c("two_sided", "lesser", "greater"),
   weights = c("log_rank", "peto_peto"),
   na_rm = TRUE
 ) {
   rlang::check_installed("survival")
-  # Capture the expressions before the arguments are evaluated.
-  time_quo <- rlang::enquo(time)
-  event_quo <- rlang::enquo(event)
-  group_quo <- rlang::enquo(group)
-  strata_quo <- rlang::enquo(strata)
-
   rlang::check_dots_empty()
   rlang::check_data_frame(data)
   method <- rlang::arg_match(method)
@@ -142,51 +140,41 @@ censored_logrank_test <- function(
   rho <- switch(weights, log_rank = 0, peto_peto = 1)
   rlang::check_bool(na_rm)
 
-  # What the user wrote, e.g. `AVAL` or `CNSR == 0`, for error messages.
-  labels <- purrr::map_chr(
-    list(time = time_quo, event = event_quo, group = group_quo),
-    rlang::as_label
+  time_col <- select_columns(rlang::enquo(time), data, "time")
+  event_col <- select_columns(rlang::enquo(event), data, "event")
+  group_col <- select_columns(rlang::enquo(group), data, "group")
+  strata <- select_columns(
+    rlang::enquo(strata),
+    data,
+    "strata",
+    min = 0,
+    max = Inf
   )
-
-  time <- rlang::eval_tidy(time_quo, data)
-  check_time(time, labels[["time"]])
-  check_one_per_row(time, nrow(data), labels[["time"]])
-  event <- rlang::eval_tidy(event_quo, data)
-  check_event(event, labels[["event"]])
-  check_one_per_row(event, nrow(data), labels[["event"]])
-  group <- rlang::eval_tidy(group_quo, data)
-  check_grouping(group, labels[["group"]])
-  check_one_per_row(group, nrow(data), labels[["group"]])
-  strata <- names(tidyselect::eval_select(strata_quo, data))
+  check_time_column(data[[time_col]], time_col, "time")
+  check_event_column(data[[event_col]], event_col, "event")
+  check_grouping_column(data[[group_col]], group_col, "group")
   for (col in strata) {
-    check_grouping(data[[col]], col, arg = "strata")
+    check_grouping_column(data[[col]], col, "strata")
   }
-
-  # SAS needs the value of `event` for censored observations: 1 with the codes
-  # 1 and 2, as in `Surv()`, and 0 otherwise.
-  sas_censor_value <- if (any(event == 2, na.rm = TRUE)) 1 else 0
-  # `Surv()` turns the codes into 0 (censored) and 1 (event), and invalid codes
-  # into `NA`, which are then handled as missing values.
-  event <- survival::Surv(time, event)[, "status"]
 
   # The reference arm comes from the arms in the data, so that missing values
   # can't change it.
-  arms_in_data <- levels(factor(group))
+  arms_in_data <- levels(factor(data[[group_col]]))
   if (method == "pairwise") {
-    reference_level <- check_level(reference_level, factor(group))
+    reference_level <- check_level(reference_level, factor(data[[group_col]]))
   }
 
   # The analysis data has only the variables of the analysis, so that missing
   # values elsewhere in `data` don't remove rows.
   analysis <- data.frame(
-    .time = time,
-    .event = event,
-    .group = group,
+    .time = data[[time_col]],
+    .event = data[[event_col]],
+    .group = data[[group_col]],
     data[strata],
     check.names = FALSE
   )
   if (!na_rm) {
-    check_no_missing(analysis, c(labels, strata))
+    check_no_missing(analysis, c(time_col, event_col, group_col, strata))
   }
   analysis <- analysis[stats::complete.cases(analysis), , drop = FALSE]
   time <- analysis$.time
@@ -214,24 +202,22 @@ censored_logrank_test <- function(
   }
 
   # ----------------------------------------------------------------------------
-  # The R and SAS code are templates: they show the user's expressions, and
+  # The R and SAS code are templates with the user's column names and
   # placeholders for the data (`data` in R, `&dsn` in SAS). The evaluated call
-  # uses the columns in `analysis` instead, so that the expressions aren't
-  # evaluated again, outside of the data mask (where e.g. the `.data` pronoun
-  # doesn't exist).
+  # uses the columns in `analysis` instead.
 
-  time_expr <- rlang::quo_get_expr(time_quo)
-  event_expr <- rlang::quo_get_expr(event_quo)
-  group_expr <- rlang::quo_get_expr(group_quo)
+  time_sym <- rlang::sym(time_col)
+  event_sym <- rlang::sym(event_col)
+  group_sym <- rlang::sym(group_col)
 
-  rhs_expr <- group_expr
+  rhs_expr <- group_sym
   rhs <- quote(.group)
   if (length(strata) > 0) {
     strata_term <- rlang::call2("strata", !!!rlang::syms(strata))
     rhs_expr <- rlang::expr(!!rhs_expr + !!strata_term)
     rhs <- rlang::expr(.group + !!strata_term)
   }
-  formula_expr <- rlang::expr(Surv(!!time_expr, !!event_expr) ~ !!rhs_expr)
+  formula_expr <- rlang::expr(Surv(!!time_sym, !!event_sym) ~ !!rhs_expr)
   formula_env <- rlang::env(
     rlang::base_env(),
     Surv = survival::Surv,
@@ -243,28 +229,16 @@ censored_logrank_test <- function(
     env = formula_env
   )
 
-  # SAS code for PROC LIFETEST. Expressions that aren't a single column get a
-  # placeholder, such as `&time`.
-  sas_group <- sas_column(group_expr, "&group")
-  sas_censor <- if (rlang::is_symbol(event_expr)) {
-    paste0(rlang::as_string(event_expr), "(", sas_censor_value, ")")
-  } else {
-    "&censor(&censor_values)"
-  }
+  # SAS code for Proc Lifetest. `(0)` gives the `event` value of censored rows.
   sas_test <- switch(weights, log_rank = "logrank", peto_peto = "fleming(1,0)")
-  sas_strata <- if (length(strata) > 0) {
-    c(strata, "/", paste0("group=", sas_group))
-  } else {
-    c(sas_group, "/")
+  sas_strata <- c(group_col, "/")
+  if (length(strata) > 0) {
+    sas_strata <- c(strata, "/", paste0("group=", group_col))
   }
   code_sas <- list(
     proc = "lifetest",
     data = "&dsn",
-    time = paste0(
-      sas_column(time_expr, "&time"),
-      "*",
-      sas_censor
-    ),
+    time = paste0(time_col, "*", event_col, "(0)"),
     strata = c(sas_strata, paste0("test=", sas_test))
   )
 
@@ -276,10 +250,10 @@ censored_logrank_test <- function(
     subset <- NULL
     if (length(arms) < nlevels(group)) {
       arms_call <- rlang::call2("c", !!!arms)
-      subset_expr <- list(subset = rlang::expr(!!group_expr %in% !!arms_call))
+      subset_expr <- list(subset = rlang::expr(!!group_sym %in% !!arms_call))
       subset <- list(subset = rlang::expr(.group %in% !!arms_call))
       code_sas$where <- paste0(
-        sas_group,
+        group_col,
         " in (",
         paste0("\"", arms, "\"", collapse = ", "),
         ")"
@@ -473,13 +447,4 @@ print.censored_logrank_test <- function(x, ...) {
   cli::cli_inform("{test} ({details}){reference}")
   report_missing_simple(x)
   invisible(x)
-}
-
-# The column name for SAS code, or a placeholder if `expr` isn't a column.
-sas_column <- function(expr, placeholder) {
-  if (rlang::is_symbol(expr)) {
-    rlang::as_string(expr)
-  } else {
-    placeholder
-  }
 }

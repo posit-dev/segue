@@ -1,10 +1,16 @@
 test_that("censored_logrank_test() matches survdiff() for two arms", {
   skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
-  res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
+  trial <- simulate_trial()
+  res <- censored_logrank_test(
+    trial,
+    AVAL,
+    EVENT,
+    TRT01P,
+    method = "pairwise"
+  )
   fit <- survival::survdiff(
-    survival::Surv(AVAL, CNSR == 0) ~ TRT01P,
-    data = adtte
+    survival::Surv(AVAL, EVENT) ~ TRT01P,
+    data = trial
   )
 
   expect_s3_class(res, c("censored_logrank_test", "segue_object"))
@@ -33,36 +39,21 @@ test_that("censored_logrank_test() matches survdiff() for two arms", {
   expect_equal(tidy(res)$alternative, "two_sided")
 })
 
-test_that("censored_logrank_test() supports the `.data` and `.env` pronouns", {
-  skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
-  event_code <- 0
-  res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, strata = STRAT1)
-  res_pronouns <- censored_logrank_test(
-    adtte,
-    .data$AVAL,
-    .data$CNSR == .env$event_code,
-    .data$TRT01P,
-    strata = STRAT1
-  )
-
-  expect_equal(tidy(res_pronouns), tidy(res))
-})
-
 test_that("censored_logrank_test() matches survdiff() with strata", {
   skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
+  trial <- simulate_trial()
   res <- censored_logrank_test(
-    adtte,
+    trial,
     AVAL,
-    CNSR == 0,
+    EVENT,
     TRT01P,
-    strata = c(STRAT1, STRAT2)
+    strata = c(STRAT1, STRAT2),
+    method = "pairwise"
   )
   fit <- survival::survdiff(
-    survival::Surv(AVAL, CNSR == 0) ~ TRT01P +
+    survival::Surv(AVAL, EVENT) ~ TRT01P +
       survival::strata(STRAT1, STRAT2),
-    data = adtte
+    data = trial
   )
 
   expect_equal(
@@ -78,7 +69,7 @@ test_that("censored_logrank_test() matches survdiff() with strata", {
     res$code$r,
     list(quote(
       survival::survdiff(
-        Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1, STRAT2),
+        Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1, STRAT2),
         data = data,
         rho = 0
       )
@@ -88,18 +79,18 @@ test_that("censored_logrank_test() matches survdiff() with strata", {
 
 test_that("censored_logrank_test() selects strata with tidyselect", {
   skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
+  trial <- simulate_trial()
   res_c <- censored_logrank_test(
-    adtte,
+    trial,
     AVAL,
-    CNSR == 0,
+    EVENT,
     TRT01P,
     strata = c(STRAT1, STRAT2)
   )
   res_helper <- censored_logrank_test(
-    adtte,
+    trial,
     AVAL,
-    CNSR == 0,
+    EVENT,
     TRT01P,
     strata = starts_with("STRAT")
   )
@@ -110,20 +101,28 @@ test_that("censored_logrank_test() selects strata with tidyselect", {
 
 test_that("censored_logrank_test() computes one-sided p-values from z", {
   skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
-  two_sided <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
-  lesser <- censored_logrank_test(
-    adtte,
+  trial <- simulate_trial()
+  two_sided <- censored_logrank_test(
+    trial,
     AVAL,
-    CNSR == 0,
+    EVENT,
     TRT01P,
+    method = "pairwise"
+  )
+  lesser <- censored_logrank_test(
+    trial,
+    AVAL,
+    EVENT,
+    TRT01P,
+    method = "pairwise",
     alternative = "lesser"
   )
   greater <- censored_logrank_test(
-    adtte,
+    trial,
     AVAL,
-    CNSR == 0,
+    EVENT,
     TRT01P,
+    method = "pairwise",
     alternative = "greater"
   )
   z <- tidy(two_sided)$o_minus_e / sqrt(tidy(two_sided)$variance)
@@ -155,13 +154,20 @@ test_that("censored_logrank_test() computes one-sided p-values from z", {
 
 test_that("censored_logrank_test() compares against `reference_level`", {
   skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
-  res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
-  res_flipped <- censored_logrank_test(
-    adtte,
+  trial <- simulate_trial()
+  res <- censored_logrank_test(
+    trial,
     AVAL,
-    CNSR == 0,
+    EVENT,
     TRT01P,
+    method = "pairwise"
+  )
+  res_flipped <- censored_logrank_test(
+    trial,
+    AVAL,
+    EVENT,
+    TRT01P,
+    method = "pairwise",
     reference_level = "Experimental"
   )
 
@@ -178,17 +184,18 @@ test_that("censored_logrank_test() compares against `reference_level`", {
 
 test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
   skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
+  trial <- simulate_trial()
   res <- censored_logrank_test(
-    adtte,
+    trial,
     AVAL,
-    CNSR == 0,
+    EVENT,
     TRT01P,
+    method = "pairwise",
     weights = "peto_peto"
   )
   fit <- survival::survdiff(
-    survival::Surv(AVAL, CNSR == 0) ~ TRT01P,
-    data = adtte,
+    survival::Surv(AVAL, EVENT) ~ TRT01P,
+    data = trial,
     rho = 1
   )
 
@@ -202,7 +209,7 @@ test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
     res$code$r,
     list(quote(
       survival::survdiff(
-        Surv(AVAL, CNSR == 0) ~ TRT01P,
+        Surv(AVAL, EVENT) ~ TRT01P,
         data = data,
         rho = 1
       )
@@ -212,21 +219,22 @@ test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
 
 test_that("censored_logrank_test() compares each arm against the reference", {
   skip_if_not_installed("survival")
-  adtte3 <- simulate_adtte3()
+  trial3 <- simulate_trial3()
   res <- censored_logrank_test(
-    adtte3,
+    trial3,
     AVAL,
-    CNSR == 0,
+    EVENT,
     TRT01P,
-    strata = STRAT1
+    strata = STRAT1,
+    method = "pairwise"
   )
   fit_low <- survival::survdiff(
-    survival::Surv(AVAL, CNSR == 0) ~ TRT01P + survival::strata(STRAT1),
-    data = adtte3[adtte3$TRT01P %in% c("Control", "Low dose"), ]
+    survival::Surv(AVAL, EVENT) ~ TRT01P + survival::strata(STRAT1),
+    data = trial3[trial3$TRT01P %in% c("Control", "Low dose"), ]
   )
   fit_high <- survival::survdiff(
-    survival::Surv(AVAL, CNSR == 0) ~ TRT01P + survival::strata(STRAT1),
-    data = adtte3[adtte3$TRT01P %in% c("Control", "High dose"), ]
+    survival::Surv(AVAL, EVENT) ~ TRT01P + survival::strata(STRAT1),
+    data = trial3[trial3$TRT01P %in% c("Control", "High dose"), ]
   )
 
   expect_equal(tidy(res)$group1, c("Low dose", "High dose"))
@@ -247,13 +255,13 @@ test_that("censored_logrank_test() compares each arm against the reference", {
     res$code$r,
     list(
       quote(survival::survdiff(
-        Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1),
+        Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1),
         data = data,
         subset = TRT01P %in% c("Control", "Low dose"),
         rho = 0
       )),
       quote(survival::survdiff(
-        Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1),
+        Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1),
         data = data,
         subset = TRT01P %in% c("Control", "High dose"),
         rho = 0
@@ -264,18 +272,17 @@ test_that("censored_logrank_test() compares each arm against the reference", {
 
 test_that("censored_logrank_test() runs a global test of all arms", {
   skip_if_not_installed("survival")
-  adtte3 <- simulate_adtte3()
+  trial3 <- simulate_trial3()
   res <- censored_logrank_test(
-    adtte3,
+    trial3,
     AVAL,
-    CNSR == 0,
+    EVENT,
     TRT01P,
-    strata = STRAT1,
-    method = "global"
+    strata = STRAT1
   )
   fit <- survival::survdiff(
-    survival::Surv(AVAL, CNSR == 0) ~ TRT01P + survival::strata(STRAT1),
-    data = adtte3
+    survival::Surv(AVAL, EVENT) ~ TRT01P + survival::strata(STRAT1),
+    data = trial3
   )
 
   expect_named(
@@ -292,7 +299,7 @@ test_that("censored_logrank_test() runs a global test of all arms", {
   expect_equal(
     res$code$r,
     list(quote(survival::survdiff(
-      Surv(AVAL, CNSR == 0) ~ TRT01P + strata(STRAT1),
+      Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1),
       data = data,
       rho = 0
     )))
@@ -302,15 +309,15 @@ test_that("censored_logrank_test() runs a global test of all arms", {
 
 test_that("censored_logrank_test() gives the same p-value for both methods with two arms", {
   skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
-  pairwise <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
-  global <- censored_logrank_test(
-    adtte,
+  trial <- simulate_trial()
+  pairwise <- censored_logrank_test(
+    trial,
     AVAL,
-    CNSR == 0,
+    EVENT,
     TRT01P,
-    method = "global"
+    method = "pairwise"
   )
+  global <- censored_logrank_test(trial, AVAL, EVENT, TRT01P)
 
   expect_equal(tidy(global)$p.value, tidy(pairwise)$p.value)
   expect_equal(tidy(global)$parameter, 1)
@@ -318,17 +325,18 @@ test_that("censored_logrank_test() gives the same p-value for both methods with 
 
 test_that("censored_logrank_test() handles a reference arm that isn't first", {
   skip_if_not_installed("survival")
-  adtte3 <- simulate_adtte3()
+  trial3 <- simulate_trial3()
   res <- censored_logrank_test(
-    adtte3,
+    trial3,
     AVAL,
-    CNSR == 0,
+    EVENT,
     TRT01P,
+    method = "pairwise",
     reference_level = "Low dose"
   )
   fit_control <- survival::survdiff(
-    survival::Surv(AVAL, CNSR == 0) ~ TRT01P,
-    data = adtte3[adtte3$TRT01P %in% c("Control", "Low dose"), ]
+    survival::Surv(AVAL, EVENT) ~ TRT01P,
+    data = trial3[trial3$TRT01P %in% c("Control", "Low dose"), ]
   )
 
   expect_equal(tidy(res)$group1, c("Control", "High dose"))
@@ -341,17 +349,17 @@ test_that("censored_logrank_test() handles a reference arm that isn't first", {
 
 test_that("censored_logrank_test() returns a segue object", {
   skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
-  res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
+  trial <- simulate_trial()
+  res <- censored_logrank_test(trial, AVAL, EVENT, TRT01P)
 
   expect_s3_class(res$results[[1]], "survdiff")
   expect_equal(
     res$options,
     list(
-      method = "pairwise",
+      method = "global",
       alternative = "two_sided",
       weights = "log_rank",
-      reference_level = "Control",
+      reference_level = NULL,
       strata = character()
     )
   )
@@ -359,15 +367,15 @@ test_that("censored_logrank_test() returns a segue object", {
   expect_equal(
     res$data_characteristics$events,
     c(
-      Control = sum(adtte$CNSR[adtte$TRT01P == "Control"] == 0),
-      Experimental = sum(adtte$CNSR[adtte$TRT01P == "Experimental"] == 0)
+      Control = sum(trial$EVENT[trial$TRT01P == "Control"]),
+      Experimental = sum(trial$EVENT[trial$TRT01P == "Experimental"])
     )
   )
   expect_equal(
     res$code$r,
     list(quote(
       survival::survdiff(
-        Surv(AVAL, CNSR == 0) ~ TRT01P,
+        Surv(AVAL, EVENT) ~ TRT01P,
         data = data,
         rho = 0
       )
@@ -378,19 +386,19 @@ test_that("censored_logrank_test() returns a segue object", {
 
 test_that("censored_logrank_test() drops and counts missing values", {
   skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
-  adtte$AVAL[1] <- NA
-  adtte$CNSR[2] <- NA
-  adtte$TRT01P[3] <- NA
-  adtte$STRAT1[4] <- NA
-  adtte$STRAT2[5] <- NA
-  complete <- adtte[-(1:4), ]
+  trial <- simulate_trial()
+  trial$AVAL[1] <- NA
+  trial$EVENT[2] <- NA
+  trial$TRT01P[3] <- NA
+  trial$STRAT1[4] <- NA
+  trial$STRAT2[5] <- NA
+  complete <- trial[-(1:4), ]
 
-  res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, strata = STRAT1)
+  res <- censored_logrank_test(trial, AVAL, EVENT, TRT01P, strata = STRAT1)
   res_complete <- censored_logrank_test(
     complete,
     AVAL,
-    CNSR == 0,
+    EVENT,
     TRT01P,
     strata = STRAT1
   )
@@ -403,31 +411,32 @@ test_that("censored_logrank_test() drops and counts missing values", {
     res_complete$data_characteristics$events
   )
 
-  res_unstratified <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
+  res_unstratified <- censored_logrank_test(trial, AVAL, EVENT, TRT01P)
   expect_equal(res_unstratified$data_characteristics$missing, 3L)
 })
 
 test_that("censored_logrank_test() warns about arms without complete rows", {
   skip_if_not_installed("survival")
-  adtte3 <- simulate_adtte3()
-  adtte3$STRAT1[adtte3$TRT01P == "High dose"] <- NA
+  trial3 <- simulate_trial3()
+  trial3$STRAT1[trial3$TRT01P == "High dose"] <- NA
 
   expect_snapshot(
     res <- censored_logrank_test(
-      adtte3,
+      trial3,
       AVAL,
-      CNSR == 0,
+      EVENT,
       TRT01P,
-      strata = STRAT1
+      strata = STRAT1,
+      method = "pairwise"
     )
   )
   expect_equal(tidy(res)$group1, "Low dose")
 
   expect_no_warning(
     censored_logrank_test(
-      adtte3[adtte3$TRT01P != "High dose", ],
+      trial3[trial3$TRT01P != "High dose", ],
       AVAL,
-      CNSR == 0,
+      EVENT,
       TRT01P,
       strata = STRAT1
     )
@@ -436,21 +445,29 @@ test_that("censored_logrank_test() warns about arms without complete rows", {
 
 test_that("censored_logrank_test() errors if the reference arm has no complete rows", {
   skip_if_not_installed("survival")
-  adtte3 <- simulate_adtte3()
-  adtte3$STRAT1[adtte3$TRT01P == "Control"] <- NA
+  trial3 <- simulate_trial3()
+  trial3$STRAT1[trial3$TRT01P == "Control"] <- NA
 
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(adtte3, AVAL, CNSR == 0, TRT01P, strata = STRAT1)
+    censored_logrank_test(
+      trial3,
+      AVAL,
+      EVENT,
+      TRT01P,
+      strata = STRAT1,
+      method = "pairwise"
+    )
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      adtte3,
+      trial3,
       AVAL,
-      CNSR == 0,
+      EVENT,
       TRT01P,
       strata = STRAT1,
+      method = "pairwise",
       reference_level = "Control"
     )
   )
@@ -458,37 +475,36 @@ test_that("censored_logrank_test() errors if the reference arm has no complete r
 
 test_that("censored_logrank_test() returns NA if a test can't be computed", {
   skip_if_not_installed("survival")
-  no_events <- simulate_adtte()
-  no_events$CNSR <- 1
+  no_events <- simulate_trial()
+  no_events$EVENT <- 0L
   expect_snapshot(
-    res <- censored_logrank_test(no_events, AVAL, CNSR == 0, TRT01P)
+    res <- censored_logrank_test(no_events, AVAL, EVENT, TRT01P)
   )
   expect_identical(tidy(res)$statistic, NA_real_)
   expect_identical(tidy(res)$parameter, NA_real_)
   expect_identical(tidy(res)$p.value, NA_real_)
 
-  no_events3 <- simulate_adtte3()
-  no_events3$CNSR <- 1
+  no_events3 <- simulate_trial3()
+  no_events3$EVENT <- 0L
   expect_snapshot(
     res <- censored_logrank_test(
       no_events3,
       AVAL,
-      CNSR == 0,
-      TRT01P,
-      method = "global"
+      EVENT,
+      TRT01P
     )
   )
   expect_identical(tidy(res)$statistic, NA_real_)
   expect_identical(tidy(res)$p.value, NA_real_)
 
   # All Control patients are censored before the first event.
-  no_overlap <- simulate_adtte()
+  no_overlap <- simulate_trial()
   is_control <- no_overlap$TRT01P == "Control"
   no_overlap$AVAL[is_control] <- 1
-  no_overlap$CNSR[is_control] <- 1
+  no_overlap$EVENT[is_control] <- 0L
   no_overlap$AVAL[!is_control] <- no_overlap$AVAL[!is_control] + 1
   expect_snapshot(
-    res <- censored_logrank_test(no_overlap, AVAL, CNSR == 0, TRT01P)
+    res <- censored_logrank_test(no_overlap, AVAL, EVENT, TRT01P)
   )
   expect_identical(tidy(res)$statistic, NA_real_)
   expect_identical(tidy(res)$p.value, NA_real_)
@@ -496,179 +512,184 @@ test_that("censored_logrank_test() returns NA if a test can't be computed", {
 
 test_that("censored_logrank_test() ignores the global na.action option", {
   skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
-  adtte$AVAL[1] <- NA
+  trial <- simulate_trial()
+  trial$AVAL[1] <- NA
   rlang::local_options(na.action = "na.fail")
 
-  res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
+  res <- censored_logrank_test(trial, AVAL, EVENT, TRT01P)
   expect_equal(res$data_characteristics$missing, 1L)
   expect_equal(
     tidy(res),
-    tidy(censored_logrank_test(adtte[-1, ], AVAL, CNSR == 0, TRT01P))
+    tidy(censored_logrank_test(trial[-1, ], AVAL, EVENT, TRT01P))
   )
 })
 
 test_that("censored_logrank_test() errors on missing values with `na_rm = FALSE`", {
   skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
-  adtte$AVAL[1] <- NA
-  adtte$TRT01P[2:3] <- NA
-  adtte$STRAT2[4] <- NA
+  trial <- simulate_trial()
+  trial$AVAL[1] <- NA
+  trial$TRT01P[2:3] <- NA
+  trial$STRAT2[4] <- NA
 
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, na_rm = FALSE)
+    censored_logrank_test(trial, AVAL, EVENT, TRT01P, na_rm = FALSE)
   )
   expect_no_error(
     censored_logrank_test(
-      adtte[-(1:3), ],
+      trial[-(1:3), ],
       AVAL,
-      CNSR == 0,
+      EVENT,
       TRT01P,
       na_rm = FALSE
     )
   )
 })
 
-test_that("censored_logrank_test() accepts the event codes of `Surv()`", {
-  skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
-  adtte$EVENT01 <- as.numeric(adtte$CNSR == 0)
-  adtte$EVENT12 <- adtte$EVENT01 + 1
-  res <- censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P)
-  res_01 <- censored_logrank_test(adtte, AVAL, EVENT01, TRT01P)
-  res_12 <- censored_logrank_test(adtte, AVAL, EVENT12, TRT01P)
-
-  expect_equal(tidy(res_01), tidy(res))
-  expect_equal(tidy(res_12), tidy(res))
-  expect_equal(res_12$data_characteristics, res$data_characteristics)
-})
-
-test_that("censored_logrank_test() warns when `event` is `CNSR`", {
-  skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
-  adtte$CNSR <- as.numeric(adtte$CNSR > 0)
-
-  expect_snapshot(res <- censored_logrank_test(adtte, AVAL, CNSR, TRT01P))
-})
-
 test_that("censored_logrank_test() validates inputs", {
   skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
+  trial <- simulate_trial()
+  trial$AVAL_CHR <- as.character(trial$AVAL)
+  trial$AVAL_NEG <- trial$AVAL - 1000
+  trial$AVAL_INF <- trial$AVAL / 0
+  trial$EVENT_CHR <- as.character(trial$EVENT)
+  trial$EVENT_LGL <- trial$EVENT == 1
+  trial$EVENT_HALF <- trial$EVENT / 2
+  trial$EVENT_12 <- trial$EVENT + 1
 
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(as.list(adtte), AVAL, CNSR == 0, TRT01P)
+    censored_logrank_test(as.list(trial), AVAL, EVENT, TRT01P)
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(adtte, as.character(AVAL), CNSR == 0, TRT01P)
+    censored_logrank_test(trial, c(AVAL, AVAL_NEG), EVENT, TRT01P)
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(adtte, AVAL - 1000, CNSR == 0, TRT01P)
+    censored_logrank_test(trial, AVAL, NOT_A_COLUMN, TRT01P)
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(adtte, AVAL / 0, CNSR == 0, TRT01P)
+    censored_logrank_test(trial, AVAL_CHR, EVENT, TRT01P)
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(adtte, AVAL, as.character(CNSR), TRT01P)
+    censored_logrank_test(trial, AVAL_NEG, EVENT, TRT01P)
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(adtte, AVAL, CNSR == 0, AVAL)
+    censored_logrank_test(trial, AVAL_INF, EVENT, TRT01P)
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, strata = AVAL)
+    censored_logrank_test(trial, AVAL, EVENT_CHR, TRT01P)
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(adtte, AVAL, CNSR == 0, c(TRT01P, TRT01P))
+    censored_logrank_test(trial, AVAL, EVENT_LGL, TRT01P)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(trial, AVAL, EVENT_HALF, TRT01P)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(trial, AVAL, EVENT_12, TRT01P)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(trial, AVAL, EVENT, AVAL)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(trial, AVAL, EVENT, c(TRT01P, STRAT1))
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(trial, AVAL, EVENT, TRT01P, strata = AVAL)
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      adtte[adtte$TRT01P == "Control", ],
+      trial[trial$TRT01P == "Control", ],
       AVAL,
-      CNSR == 0,
+      EVENT,
       TRT01P
     )
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      adtte,
+      trial,
       AVAL,
-      CNSR == 0,
+      EVENT,
       TRT01P,
+      method = "pairwise",
       reference_level = "Placebo"
     )
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      adtte,
+      trial,
       AVAL,
-      CNSR == 0,
+      EVENT,
       TRT01P,
       alternative = "two.sided"
     )
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, weights = "gehan")
+    censored_logrank_test(trial, AVAL, EVENT, TRT01P, weights = "gehan")
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, method = "all")
+    censored_logrank_test(trial, AVAL, EVENT, TRT01P, method = "all")
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(trial, AVAL, EVENT, TRT01P, na_rm = "yes")
+  )
+})
+
+test_that("censored_logrank_test() needs `method = \"pairwise\"` for one-sided tests and `reference_level`", {
+  skip_if_not_installed("survival")
+  trial <- simulate_trial()
+
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(trial, AVAL, EVENT, TRT01P, alternative = "lesser")
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      adtte,
+      trial,
       AVAL,
-      CNSR == 0,
+      EVENT,
       TRT01P,
-      method = "global",
-      alternative = "lesser"
-    )
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(
-      adtte,
-      AVAL,
-      CNSR == 0,
-      TRT01P,
-      method = "global",
       reference_level = "Control"
     )
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P, na_rm = "yes")
   )
 })
 
 test_that("censored_logrank_test() print method", {
   skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
+  trial <- simulate_trial()
   expect_snapshot(
-    res <- print(censored_logrank_test(adtte, AVAL, CNSR == 0, TRT01P))
+    res <- print(censored_logrank_test(trial, AVAL, EVENT, TRT01P))
   )
   expect_s3_class(res, "censored_logrank_test")
 
-  adtte$AVAL[1:2] <- NA
+  trial$AVAL[1:2] <- NA
   expect_snapshot(
     print(censored_logrank_test(
-      adtte,
+      trial,
       AVAL,
-      CNSR == 0,
+      EVENT,
       TRT01P,
       strata = STRAT1,
+      method = "pairwise",
       alternative = "lesser",
       weights = "peto_peto"
     ))
@@ -677,62 +698,52 @@ test_that("censored_logrank_test() print method", {
 
 test_that("censored_logrank_test() print method for the global test", {
   skip_if_not_installed("survival")
-  adtte3 <- simulate_adtte3()
+  trial3 <- simulate_trial3()
   expect_snapshot(
     print(censored_logrank_test(
-      adtte3,
+      trial3,
       AVAL,
-      CNSR == 0,
+      EVENT,
       TRT01P,
-      strata = STRAT1,
-      method = "global"
+      strata = STRAT1
     ))
   )
 })
 
 test_that("censored_logrank_test() shows R and SAS code", {
   skip_if_not_installed("survival")
-  adtte <- simulate_adtte()
-  adtte$EVENT <- adtte$CNSR == 0
+  trial <- simulate_trial()
 
-  expect_snapshot(translate(censored_logrank_test(
-    adtte,
-    AVAL,
-    CNSR == 0,
-    TRT01P
-  )))
-  expect_snapshot(translate(censored_logrank_test(adtte, AVAL, EVENT, TRT01P)))
-  adtte$STATUS <- ifelse(adtte$CNSR == 0, 2, 1)
-  expect_snapshot(translate(censored_logrank_test(adtte, AVAL, STATUS, TRT01P)))
+  expect_snapshot(translate(censored_logrank_test(trial, AVAL, EVENT, TRT01P)))
   expect_snapshot(
     translate(censored_logrank_test(
-      adtte,
-      AVAL / 30,
-      CNSR == 0,
+      trial,
+      AVAL,
+      EVENT,
       TRT01P,
       strata = c(STRAT1, STRAT2),
       weights = "peto_peto"
     ))
   )
 
-  adtte3 <- simulate_adtte3()
+  trial3 <- simulate_trial3()
   expect_snapshot(
     translate(censored_logrank_test(
-      adtte3,
+      trial3,
       AVAL,
-      CNSR == 0,
+      EVENT,
       TRT01P,
-      strata = STRAT1
+      strata = STRAT1,
+      method = "pairwise"
     ))
   )
   expect_snapshot(
     translate(censored_logrank_test(
-      adtte3,
+      trial3,
       AVAL,
-      CNSR == 0,
+      EVENT,
       TRT01P,
-      strata = STRAT1,
-      method = "global"
+      strata = STRAT1
     ))
   )
 })

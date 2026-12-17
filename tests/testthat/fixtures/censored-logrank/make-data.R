@@ -4,14 +4,14 @@
 #
 #   Rscript tests/testthat/fixtures/censored-logrank/make-data.R
 #
-# All times are whole days and CNSR is 0 (event), 1, or 2 (censored), so the
-# CSV files hold the data exactly.
+# All times are whole days, CNSR is 0 (event), 1, or 2 (censored), and EVENT
+# is 0 or 1, so the CSV files hold the data exactly.
 
 source(file.path("tests", "testthat", "helper-censored-logrank.R"))
 out_dir <- file.path("tests", "testthat", "fixtures", "censored-logrank")
 
-adtte <- simulate_adtte()
-adtte3 <- simulate_adtte3()
+adtte <- simulate_trial()
+adtte3 <- simulate_trial3()
 stopifnot(
   all(adtte$AVAL == round(adtte$AVAL)),
   all(adtte3$AVAL == round(adtte3$AVAL))
