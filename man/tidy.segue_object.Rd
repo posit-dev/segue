@@ -15,7 +15,8 @@
 A tibble.
 }
 \description{
-This method tidies the original result, if it can.
+This method tidies the original results, if it can, with one row per
+result.
 }
 \examples{
 \dontshow{if (rlang::is_installed("modeldata")) withAutoprint(\{ # examplesIf}
