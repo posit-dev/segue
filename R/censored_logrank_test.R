@@ -19,10 +19,10 @@
 #' @param event One column of `data` with whole numbers for the event status:
 #'  0 for censored and 1 for an event. Uses
 #'  <[`tidy-select`][tidyselect::language]> to specify the value.
-#' @param group One factor or character column of `data` for the treatment
-#'  arms. Uses <[`tidy-select`][tidyselect::language]> to specify the value.
+#' @param group One factor column of `data` for the treatment arms. The order
+#'  of the levels sets the default reference arm. Uses <[`tidy-select`][tidyselect::language]> to specify the value.
 #' @param ... Not currently used.
-#' @param strata Zero or more factor or character columns of `data` that
+#' @param strata Zero or more factor columns of `data` that
 #'   define the strata, e.g. `c(STRAT1, STRAT2)`. Uses
 #'   <[`tidy-select`][tidyselect::language]> to specify the values. The default
 #'   `NULL` gives an unstratified test.
@@ -31,7 +31,8 @@
 #'   - `"pairwise"`: each arm against the reference arm, in a separate test of
 #'     the rows of those two arms.
 #' @param reference_level A single string: the level of `group` that the other
-#'   arms are compared against. The default `NULL` uses the first level. Only
+#'   arms are compared against. The default `NULL` uses the first level of
+#'   `group` that has rows. Only
 #'   for `method = "pairwise"`.
 #' @param alternative The alternative hypothesis, one of the following. The
 #'   one-sided alternatives need `method = "pairwise"`.
@@ -152,9 +153,9 @@ censored_logrank_test <- function(
   )
   check_time_column(data[[time_col]], time_col, "time")
   check_event_column(data[[event_col]], event_col, "event")
-  check_grouping_column(data[[group_col]], group_col, "group")
+  check_factor_column(data[[group_col]], group_col, "group")
   for (col in strata) {
-    check_grouping_column(data[[col]], col, "strata")
+    check_factor_column(data[[col]], col, "strata")
   }
 
   # The reference arm comes from the arms in the data, so that missing values

@@ -54,6 +54,13 @@ test_that("column type checks", {
   expect_snapshot(error = TRUE, check_grouping_column(1, "a", "x"))
 })
 
+test_that("check_factor_column() requires a factor", {
+  expect_null(check_factor_column(factor("a"), "a", "x"))
+
+  expect_snapshot(error = TRUE, check_factor_column("a", "a", "x"))
+  expect_snapshot(error = TRUE, check_factor_column(1, "a", "x"))
+})
+
 test_that("check_time_column() and check_event_column() validate survival columns", {
   expect_null(check_time_column(c(0, 1.5, NA), "a", "x"))
   expect_null(check_event_column(c(0L, 1L, NA), "a", "x"))

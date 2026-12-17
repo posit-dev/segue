@@ -323,6 +323,23 @@ test_that("censored_logrank_test() gives the same p-value for both methods with 
   expect_equal(tidy(global)$parameter, 1)
 })
 
+test_that("censored_logrank_test() uses the first factor level as the reference", {
+  skip_if_not_installed("survival")
+  trial <- simulate_trial()
+  trial$TRT01P <- factor(trial$TRT01P, levels = c("Experimental", "Control"))
+  res <- censored_logrank_test(
+    trial,
+    AVAL,
+    EVENT,
+    TRT01P,
+    method = "pairwise"
+  )
+
+  expect_equal(tidy(res)$group1, "Control")
+  expect_equal(tidy(res)$group2, "Experimental")
+  expect_equal(res$options$reference_level, "Experimental")
+})
+
 test_that("censored_logrank_test() handles a reference arm that isn't first", {
   skip_if_not_installed("survival")
   trial3 <- simulate_trial3()
@@ -556,6 +573,8 @@ test_that("censored_logrank_test() validates inputs", {
   trial$EVENT_LGL <- trial$EVENT == 1
   trial$EVENT_HALF <- trial$EVENT / 2
   trial$EVENT_12 <- trial$EVENT + 1
+  trial$TRT01P_CHR <- as.character(trial$TRT01P)
+  trial$STRAT1_CHR <- as.character(trial$STRAT1)
 
   expect_snapshot(
     error = TRUE,
@@ -607,7 +626,15 @@ test_that("censored_logrank_test() validates inputs", {
   )
   expect_snapshot(
     error = TRUE,
+    censored_logrank_test(trial, AVAL, EVENT, TRT01P_CHR)
+  )
+  expect_snapshot(
+    error = TRUE,
     censored_logrank_test(trial, AVAL, EVENT, TRT01P, strata = AVAL)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(trial, AVAL, EVENT, TRT01P, strata = STRAT1_CHR)
   )
   expect_snapshot(
     error = TRUE,

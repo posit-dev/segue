@@ -103,6 +103,22 @@
       Error:
       ! The `x` column a must be a factor or character vector, not a number.
 
+# check_factor_column() requires a factor
+
+    Code
+      check_factor_column("a", "a", "x")
+    Condition
+      Error:
+      ! The `x` column a must be a factor, not a string.
+
+---
+
+    Code
+      check_factor_column(1, "a", "x")
+    Condition
+      Error:
+      ! The `x` column a must be a factor, not a number.
+
 # check_time_column() and check_event_column() validate survival columns
 
     Code

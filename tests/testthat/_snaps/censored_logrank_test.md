@@ -147,7 +147,7 @@
       censored_logrank_test(trial, AVAL, EVENT, AVAL)
     Condition
       Error in `censored_logrank_test()`:
-      ! The `group` column AVAL must be a factor or character vector, not a double vector.
+      ! The `group` column AVAL must be a factor, not a double vector.
 
 ---
 
@@ -160,10 +160,26 @@
 ---
 
     Code
+      censored_logrank_test(trial, AVAL, EVENT, TRT01P_CHR)
+    Condition
+      Error in `censored_logrank_test()`:
+      ! The `group` column TRT01P_CHR must be a factor, not a character vector.
+
+---
+
+    Code
       censored_logrank_test(trial, AVAL, EVENT, TRT01P, strata = AVAL)
     Condition
       Error in `censored_logrank_test()`:
-      ! The `strata` column AVAL must be a factor or character vector, not a double vector.
+      ! The `strata` column AVAL must be a factor, not a double vector.
+
+---
+
+    Code
+      censored_logrank_test(trial, AVAL, EVENT, TRT01P, strata = STRAT1_CHR)
+    Condition
+      Error in `censored_logrank_test()`:
+      ! The `strata` column STRAT1_CHR must be a factor, not a character vector.
 
 ---
 

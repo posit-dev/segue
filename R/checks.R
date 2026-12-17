@@ -110,6 +110,17 @@ check_grouping_column <- function(x, col, arg, call = rlang::caller_env()) {
   invisible(NULL)
 }
 
+check_factor_column <- function(x, col, arg, call = rlang::caller_env()) {
+  if (!is.factor(x)) {
+    cli::cli_abort(
+      "The {.arg {arg}} column {.field {col}} must be a factor, not
+       {.obj_type_friendly {x}}.",
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
 # Times to an event or to censoring: numeric, non-negative, and finite.
 check_time_column <- function(x, col, arg, call = rlang::caller_env()) {
   check_numeric_column(x, col, arg, call = call)

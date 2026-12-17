@@ -29,12 +29,12 @@ censoring, with non-negative, finite values. Uses
 0 for censored and 1 for an event. Uses
 <\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
 
-\item{group}{One factor or character column of \code{data} for the treatment
-arms. Uses <\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
+\item{group}{One factor column of \code{data} for the treatment arms. The order
+of the levels sets the default reference arm. Uses <\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
 
 \item{...}{Not currently used.}
 
-\item{strata}{Zero or more factor or character columns of \code{data} that
+\item{strata}{Zero or more factor columns of \code{data} that
 define the strata, e.g. \code{c(STRAT1, STRAT2)}. Uses
 <\code{\link[tidyselect:language]{tidy-select}}> to specify the values. The default
 \code{NULL} gives an unstratified test.}
@@ -47,7 +47,8 @@ the rows of those two arms.
 }}
 
 \item{reference_level}{A single string: the level of \code{group} that the other
-arms are compared against. The default \code{NULL} uses the first level. Only
+arms are compared against. The default \code{NULL} uses the first level of
+\code{group} that has rows. Only
 for \code{method = "pairwise"}.}
 
 \item{alternative}{The alternative hypothesis, one of the following. The

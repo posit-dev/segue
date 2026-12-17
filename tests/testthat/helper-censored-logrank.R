@@ -13,8 +13,12 @@ simulate_trial <- function() {
       rep(c("Control", "Experimental"), length.out = n),
       levels = c("Control", "Experimental")
     ),
-    STRAT1 = sample(c("Asia", "Europe", "North America"), n, replace = TRUE),
-    STRAT2 = sample(c("ECOG 0", "ECOG 1"), n, replace = TRUE)
+    STRAT1 = factor(sample(
+      c("Asia", "Europe", "North America"),
+      n,
+      replace = TRUE
+    )),
+    STRAT2 = factor(sample(c("ECOG 0", "ECOG 1"), n, replace = TRUE))
   )
 
   hazard <- 1 /
@@ -47,7 +51,11 @@ simulate_trial3 <- function() {
       rep(c("Control", "Low dose", "High dose"), length.out = n),
       levels = c("Control", "Low dose", "High dose")
     ),
-    STRAT1 = sample(c("Asia", "Europe", "North America"), n, replace = TRUE)
+    STRAT1 = factor(sample(
+      c("Asia", "Europe", "North America"),
+      n,
+      replace = TRUE
+    ))
   )
   true_hr <- c(Control = 1, "Low dose" = 0.85, "High dose" = 0.7)
   event_day <- ceiling(rexp(n, true_hr[as.character(trial3$TRT01P)] / 300))
