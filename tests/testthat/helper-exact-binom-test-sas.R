@@ -9,7 +9,7 @@ read_sas_binom_fixture <- function() {
     "bin_prop_test_sas.sas7bdat"
   )
   cases <- haven::read_sas(path)
-  cases <- haven::zap_labels(haven::zap_formats(cases))
+  cases <- haven::zap_labels(haven::zap_meta(cases))
   data.frame(
     p = cases$p,
     alternative = cases$alternative,
