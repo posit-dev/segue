@@ -1,15 +1,15 @@
 test_that("censored_logrank_test() matches survdiff() for two arms", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
+  glioma <- glioma_data()
   res <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial,
+    time,
+    event = event,
+    group = group,
+    data = glioma,
   )
   fit <- survival::survdiff(
-    survival::Surv(AVAL, EVENT) ~ TRT01P,
-    data = trial
+    survival::Surv(time, event) ~ group,
+    data = glioma
   )
 
   expect_s3_class(res, c("censored_logrank_test", "segue_object"))
@@ -26,18 +26,18 @@ test_that("censored_logrank_test() matches survdiff() for two arms", {
 
 test_that("censored_logrank_test() matches survdiff() with strata", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
+  glioma <- glioma_data()
   res <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial,
-    strata = c(STRAT1, STRAT2),
+    time,
+    event = event,
+    group = group,
+    data = glioma,
+    strata = c(histology, sex),
   )
   fit <- survival::survdiff(
-    survival::Surv(AVAL, EVENT) ~ TRT01P +
-      survival::strata(STRAT1, STRAT2),
-    data = trial
+    survival::Surv(time, event) ~ group +
+      survival::strata(histology, sex),
+    data = glioma
   )
 
   expect_equal(unname(tidy(res)$statistic), fit$chisq)
@@ -45,23 +45,23 @@ test_that("censored_logrank_test() matches survdiff() with strata", {
   expect_equal(tidy(res)$method, "Stratified log-rank test")
 
   lesser <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial,
-    strata = c(STRAT1, STRAT2),
+    time,
+    event = event,
+    group = group,
+    data = glioma,
+    strata = c(histology, sex),
     alternative = "lesser"
   )
   expect_equal(
     unname(tidy(lesser)$statistic),
     sum(fit$obs[2, ] - fit$exp[2, ]) / sqrt(fit$var[2, 2])
   )
-  expect_equal(res$options$strata, c("STRAT1", "STRAT2"))
+  expect_equal(res$options$strata, c("histology", "sex"))
   expect_equal(
     res$code$r,
     list(quote(
       survival::survdiff(
-        Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1, STRAT2),
+        Surv(time, event) ~ group + strata(histology, sex),
         data = data,
         rho = 0
       )
@@ -71,45 +71,45 @@ test_that("censored_logrank_test() matches survdiff() with strata", {
 
 test_that("censored_logrank_test() selects strata with tidyselect", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
+  glioma <- glioma_data()
   res_c <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial,
-    strata = c(STRAT1, STRAT2)
+    time,
+    event = event,
+    group = group,
+    data = glioma,
+    strata = c(histology, sex)
   )
   res_helper <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial,
-    strata = starts_with("STRAT")
+    time,
+    event = event,
+    group = group,
+    data = glioma,
+    strata = all_of(c("histology", "sex"))
   )
 
   expect_equal(tidy(res_helper), tidy(res_c))
-  expect_equal(res_helper$options$strata, c("STRAT1", "STRAT2"))
+  expect_equal(res_helper$options$strata, c("histology", "sex"))
 })
 
 test_that("censored_logrank_test() computes one-sided p-values from z", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
+  glioma <- glioma_data()
   fit <- survival::survdiff(
-    survival::Surv(AVAL, EVENT) ~ TRT01P,
-    data = trial
+    survival::Surv(time, event) ~ group,
+    data = glioma
   )
   lesser <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial,
+    time,
+    event = event,
+    group = group,
+    data = glioma,
     alternative = "lesser"
   )
   greater <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial,
+    time,
+    event = event,
+    group = group,
+    data = glioma,
     alternative = "greater"
   )
   z <- unname((fit$obs[2] - fit$exp[2]) / sqrt(fit$var[2, 2]))
@@ -133,23 +133,23 @@ test_that("censored_logrank_test() computes one-sided p-values from z", {
 
 test_that("censored_logrank_test() compares against `reference_level`", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
+  glioma <- glioma_data()
   res <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial,
+    time,
+    event = event,
+    group = group,
+    data = glioma,
   )
   res_flipped <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial,
-    reference_level = "Experimental"
+    time,
+    event = event,
+    group = group,
+    data = glioma,
+    reference_level = "RIT"
   )
 
   expect_equal(tidy(res_flipped), tidy(res))
-  expect_equal(res_flipped$options$reference_level, "Experimental")
+  expect_equal(res_flipped$options$reference_level, "RIT")
 
   res$options$alternative <- "lesser"
   res_flipped$options$alternative <- "lesser"
@@ -161,17 +161,17 @@ test_that("censored_logrank_test() compares against `reference_level`", {
 
 test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
+  glioma <- glioma_data()
   res <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial,
+    time,
+    event = event,
+    group = group,
+    data = glioma,
     weights = "peto_peto"
   )
   fit <- survival::survdiff(
-    survival::Surv(AVAL, EVENT) ~ TRT01P,
-    data = trial,
+    survival::Surv(time, event) ~ group,
+    data = glioma,
     rho = 1
   )
 
@@ -183,7 +183,7 @@ test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
     res$code$r,
     list(quote(
       survival::survdiff(
-        Surv(AVAL, EVENT) ~ TRT01P,
+        Surv(time, event) ~ group,
         data = data,
         rho = 1
       )
@@ -193,17 +193,17 @@ test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
 
 test_that("censored_logrank_test() runs one test of all arms", {
   skip_if_not_installed("survival", "3.8-0")
-  trial3 <- simulate_trial3()
+  colon <- colon_data()
   res <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial3,
-    strata = STRAT1
+    time,
+    event = status,
+    group = rx,
+    data = colon,
+    strata = sex
   )
   fit <- survival::survdiff(
-    survival::Surv(AVAL, EVENT) ~ TRT01P + survival::strata(STRAT1),
-    data = trial3
+    survival::Surv(time, status) ~ rx + survival::strata(sex),
+    data = colon
   )
 
   expect_named(
@@ -219,7 +219,7 @@ test_that("censored_logrank_test() runs one test of all arms", {
   expect_equal(
     res$code$r,
     list(quote(survival::survdiff(
-      Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1),
+      Surv(time, status) ~ rx + strata(sex),
       data = data,
       rho = 0
     )))
@@ -229,10 +229,10 @@ test_that("censored_logrank_test() runs one test of all arms", {
 
 test_that("alt_tidy_survdiff() gives one row for the chi-square test", {
   skip_if_not_installed("survival", "3.8-0")
-  trial3 <- simulate_trial3()
+  colon <- colon_data()
   fit <- survival::survdiff(
-    survival::Surv(AVAL, EVENT) ~ TRT01P,
-    data = trial3
+    survival::Surv(time, status) ~ rx,
+    data = colon
   )
 
   expect_equal(
@@ -246,10 +246,10 @@ test_that("alt_tidy_survdiff() gives one row for the chi-square test", {
     )
   )
 
-  trial3$EVENT <- 0L
+  colon$status <- 0L
   no_events <- suppressWarnings(survival::survdiff(
-    survival::Surv(AVAL, EVENT) ~ TRT01P,
-    data = trial3
+    survival::Surv(time, status) ~ rx,
+    data = colon
   ))
   expect_equal(
     alt_tidy_survdiff(no_events, "Log-rank test"),
@@ -265,16 +265,16 @@ test_that("alt_tidy_survdiff() gives one row for the chi-square test", {
 
 test_that("alt_tidy_survdiff() gives a z test for one group, like print.survdiff()", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
+  glioma <- glioma_data()
   one_sample <- function(rate) {
-    trial$expected <- exp(-rate * trial$AVAL)
+    glioma$expected <- exp(-rate * glioma$time)
     survival::survdiff(
-      survival::Surv(AVAL, EVENT) ~ offset(expected),
-      data = trial
+      survival::Surv(time, event) ~ offset(expected),
+      data = glioma
     )
   }
-  fewer <- one_sample(0.01)
-  more <- one_sample(0.0005)
+  fewer <- one_sample(0.05)
+  more <- one_sample(0.01)
 
   expect_equal(
     alt_tidy_survdiff(fewer, "One-sample log-rank test"),
@@ -328,14 +328,14 @@ test_that("alt_tidy_survdiff() reports the test that print.survdiff() reports", 
 
 test_that("alt_tidy_survdiff() gives NA when print.survdiff() shows 0 degrees of freedom", {
   skip_if_not_installed("survival", "3.8-0")
-  trial3 <- simulate_trial3()
-  first_event <- min(trial3$AVAL[trial3$EVENT == 1])
-  treated <- trial3$TRT01P != "Control"
-  trial3$AVAL[treated] <- first_event / 2
-  trial3$EVENT[treated] <- 0L
+  colon <- colon_data()
+  first_event <- min(colon$time[colon$status == 1])
+  treated <- colon$rx != "Obs"
+  colon$time[treated] <- first_event / 2
+  colon$status[treated] <- 0L
   fit <- survival::survdiff(
-    survival::Surv(AVAL, EVENT) ~ TRT01P,
-    data = trial3
+    survival::Surv(time, status) ~ rx,
+    data = colon
   )
   res <- alt_tidy_survdiff(fit, "Log-rank test")
 
@@ -347,31 +347,58 @@ test_that("alt_tidy_survdiff() gives NA when print.survdiff() shows 0 degrees of
 
 test_that("censored_logrank_test() matches survdiff() with and without strata", {
   skip_if_not_installed("survival", "3.8-0")
-  trials <- list(two = simulate_trial(), three = simulate_trial3())
-  strata_sets <- list(
-    two = list(character(), "STRAT1", c("STRAT1", "STRAT2")),
-    three = list(character(), "STRAT1")
+  datasets <- list(
+    glioma = list(
+      data = glioma_data(),
+      event = "event",
+      group = "group",
+      strata = list(character(), "histology", c("histology", "sex"))
+    ),
+    colon = list(
+      data = colon_data(),
+      event = "status",
+      group = "rx",
+      strata = list(character(), "sex", c("sex", "differ"))
+    )
   )
   rhos <- c(log_rank = 0, peto_peto = 1)
-  for (arms in names(trials)) {
-    trial <- trials[[arms]]
-    for (strata in strata_sets[[arms]]) {
+  for (name in names(datasets)) {
+    dataset <- datasets[[name]]
+    two_arms <- nlevels(dataset$data[[dataset$group]]) == 2
+    for (strata in dataset$strata) {
       for (weights in names(rhos)) {
-        case <- paste(arms, "arms, strata:", toString(strata), weights)
-        formula <- survival::Surv(AVAL, EVENT) ~ TRT01P
+        case <- paste(name, "strata:", toString(strata), weights)
+        terms <- dataset$group
         if (length(strata) > 0) {
-          formula <- stats::reformulate(
-            c("TRT01P", paste0("survival::strata(", toString(strata), ")")),
-            response = quote(survival::Surv(AVAL, EVENT))
-          )
+          terms <- c(terms, paste0("survival::strata(", toString(strata), ")"))
         }
-        fit <- survival::survdiff(formula, data = trial, rho = rhos[[weights]])
+        formula <- stats::reformulate(
+          terms,
+          response = as.call(list(
+            quote(survival::Surv),
+            quote(time),
+            as.name(dataset$event)
+          ))
+        )
+        complete <- dataset$data[
+          stats::complete.cases(dataset$data[c(
+            "time",
+            dataset$event,
+            dataset$group,
+            strata
+          )]),
+        ]
+        fit <- survival::survdiff(
+          formula,
+          data = complete,
+          rho = rhos[[weights]]
+        )
         printed <- printed_survdiff_test(fit)
         res <- censored_logrank_test(
-          AVAL,
-          event = EVENT,
-          group = TRT01P,
-          data = trial,
+          time,
+          event = tidyselect::all_of(dataset$event),
+          group = tidyselect::all_of(dataset$group),
+          data = dataset$data,
           strata = tidyselect::all_of(strata),
           weights = weights
         )
@@ -386,15 +413,15 @@ test_that("censored_logrank_test() matches survdiff() with and without strata", 
         )
         expect_equal(tidy(res)$method, logrank_label(res$options), label = case)
 
-        if (arms == "two") {
+        if (two_arms) {
           # With strata, `obs` and `exp` have one column per stratum.
           o_minus_e <- sum(as.matrix(fit$obs - fit$exp)[2, ])
           z <- o_minus_e / sqrt(fit$var[2, 2])
           greater <- censored_logrank_test(
-            AVAL,
-            event = EVENT,
-            group = TRT01P,
-            data = trial,
+            time,
+            event = tidyselect::all_of(dataset$event),
+            group = tidyselect::all_of(dataset$group),
+            data = dataset$data,
             strata = tidyselect::all_of(strata),
             weights = weights,
             alternative = "greater"
@@ -414,26 +441,26 @@ test_that("censored_logrank_test() matches survdiff() with and without strata", 
 
 test_that("censored_logrank_test() uses the first factor level as the reference", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
-  trial$TRT01P <- factor(trial$TRT01P, levels = c("Experimental", "Control"))
+  glioma <- glioma_data()
+  glioma$group <- factor(glioma$group, levels = c("RIT", "Control"))
   res <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial,
+    time,
+    event = event,
+    group = group,
+    data = glioma,
   )
 
-  expect_equal(res$options$reference_level, "Experimental")
+  expect_equal(res$options$reference_level, "RIT")
 })
 
 test_that("censored_logrank_test() returns a segue object", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
+  glioma <- glioma_data()
   res <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial
+    time,
+    event = event,
+    group = group,
+    data = glioma
   )
 
   expect_s3_class(res$results[[1]], "survdiff")
@@ -446,19 +473,19 @@ test_that("censored_logrank_test() returns a segue object", {
       strata = character()
     )
   )
-  expect_equal(res$data_characteristics$total, 300L)
+  expect_equal(res$data_characteristics$total, 37L)
   expect_equal(
     res$data_characteristics$events,
     c(
-      Control = sum(trial$EVENT[trial$TRT01P == "Control"]),
-      Experimental = sum(trial$EVENT[trial$TRT01P == "Experimental"])
+      Control = sum(glioma$event[glioma$group == "Control"]),
+      RIT = sum(glioma$event[glioma$group == "RIT"])
     )
   )
   expect_equal(
     res$code$r,
     list(quote(
       survival::survdiff(
-        Surv(AVAL, EVENT) ~ TRT01P,
+        Surv(time, event) ~ group,
         data = data,
         rho = 0
       )
@@ -469,95 +496,115 @@ test_that("censored_logrank_test() returns a segue object", {
 
 test_that("censored_logrank_test() drops and counts missing values", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
-  trial$AVAL[1] <- NA
-  trial$EVENT[2] <- NA
-  trial$TRT01P[3] <- NA
-  trial$STRAT1[4] <- NA
-  trial$STRAT2[5] <- NA
-  complete <- trial[-(1:4), ]
+  glioma <- glioma_data()
+  glioma$time[1] <- NA
+  glioma$event[2] <- NA
+  glioma$group[3] <- NA
+  glioma$histology[4] <- NA
+  glioma$sex[5] <- NA
+  complete <- glioma[-(1:4), ]
 
   res <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial,
-    strata = STRAT1
+    time,
+    event = event,
+    group = group,
+    data = glioma,
+    strata = histology
   )
   res_complete <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
+    time,
+    event = event,
+    group = group,
     data = complete,
-    strata = STRAT1
+    strata = histology
   )
 
   expect_equal(tidy(res), tidy(res_complete))
   expect_equal(res$data_characteristics$missing, 4L)
-  expect_equal(res$data_characteristics$total, 296L)
+  expect_equal(res$data_characteristics$total, 33L)
   expect_equal(
     res$data_characteristics$events,
     res_complete$data_characteristics$events
   )
 
   res_unstratified <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial
+    time,
+    event = event,
+    group = group,
+    data = glioma
   )
   expect_equal(res_unstratified$data_characteristics$missing, 3L)
 })
 
+test_that("censored_logrank_test() drops the missing values of real data", {
+  skip_if_not_installed("survival", "3.8-0")
+  colon <- colon_data()
+  res <- censored_logrank_test(
+    time,
+    event = status,
+    group = rx,
+    data = colon,
+    strata = differ
+  )
+  fit <- survival::survdiff(
+    survival::Surv(time, status) ~ rx + survival::strata(differ),
+    data = colon
+  )
+
+  expect_equal(res$data_characteristics$missing, sum(is.na(colon$differ)))
+  expect_equal(res$data_characteristics$total, sum(!is.na(colon$differ)))
+  expect_equal(unname(tidy(res)$statistic), fit$chisq)
+})
+
 test_that("censored_logrank_test() warns about arms without complete rows", {
   skip_if_not_installed("survival", "3.8-0")
-  trial3 <- simulate_trial3()
-  trial3$STRAT1[trial3$TRT01P == "High dose"] <- NA
+  colon <- colon_data()
+  colon$sex[colon$rx == "Lev+5FU"] <- NA
 
   expect_snapshot(
     res <- censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial3,
-      strata = STRAT1
+      time,
+      event = status,
+      group = rx,
+      data = colon,
+      strata = sex
     )
   )
   expect_equal(unname(tidy(res)$parameter), 1)
 
   expect_no_warning(
     censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial3[trial3$TRT01P != "High dose", ],
-      strata = STRAT1
+      time,
+      event = status,
+      group = rx,
+      data = colon[colon$rx != "Lev+5FU", ],
+      strata = sex
     )
   )
 })
 
 test_that("censored_logrank_test() uses the first arm with complete rows as the default reference", {
   skip_if_not_installed("survival", "3.8-0")
-  trial3 <- simulate_trial3()
-  trial3$STRAT1[trial3$TRT01P == "Control"] <- NA
+  colon <- colon_data()
+  colon$sex[colon$rx == "Obs"] <- NA
 
   expect_snapshot(
     res <- censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial3,
-      strata = STRAT1
+      time,
+      event = status,
+      group = rx,
+      data = colon,
+      strata = sex
     )
   )
-  expect_equal(res$options$reference_level, "Low dose")
+  expect_equal(res$options$reference_level, "Lev")
 
   lesser <- suppressWarnings(censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial3,
-    strata = STRAT1,
+    time,
+    event = status,
+    group = rx,
+    data = colon,
+    strata = sex,
     alternative = "lesser"
   ))
   expect_equal(tidy(lesser)$alternative, "less")
@@ -566,31 +613,31 @@ test_that("censored_logrank_test() uses the first arm with complete rows as the 
 
 test_that("censored_logrank_test() errors if the reference arm has no complete rows", {
   skip_if_not_installed("survival", "3.8-0")
-  trial3 <- simulate_trial3()
-  trial3$STRAT1[trial3$TRT01P == "Control"] <- NA
+  colon <- colon_data()
+  colon$sex[colon$rx == "Obs"] <- NA
 
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial3,
-      strata = STRAT1,
-      reference_level = "Control"
+      time,
+      event = status,
+      group = rx,
+      data = colon,
+      strata = sex,
+      reference_level = "Obs"
     )
   )
 })
 
 test_that("censored_logrank_test() returns NA if a test can't be computed", {
   skip_if_not_installed("survival", "3.8-0")
-  no_events <- simulate_trial()
-  no_events$EVENT <- 0L
+  no_events <- glioma_data()
+  no_events$event <- 0L
   expect_snapshot(
     res <- censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
+      time,
+      event = event,
+      group = group,
       data = no_events
     )
   )
@@ -598,13 +645,13 @@ test_that("censored_logrank_test() returns NA if a test can't be computed", {
   expect_identical(unname(tidy(res)$parameter), NA_real_)
   expect_identical(tidy(res)$p.value, NA_real_)
 
-  no_events3 <- simulate_trial3()
-  no_events3$EVENT <- 0L
+  no_events3 <- colon_data()
+  no_events3$status <- 0L
   expect_snapshot(
     res <- censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
+      time,
+      event = status,
+      group = rx,
       data = no_events3
     )
   )
@@ -612,16 +659,16 @@ test_that("censored_logrank_test() returns NA if a test can't be computed", {
   expect_identical(tidy(res)$p.value, NA_real_)
 
   # All Control patients are censored before the first event.
-  no_overlap <- simulate_trial()
-  is_control <- no_overlap$TRT01P == "Control"
-  no_overlap$AVAL[is_control] <- 1
-  no_overlap$EVENT[is_control] <- 0L
-  no_overlap$AVAL[!is_control] <- no_overlap$AVAL[!is_control] + 1
+  no_overlap <- glioma_data()
+  is_control <- no_overlap$group == "Control"
+  no_overlap$time[is_control] <- 1
+  no_overlap$event[is_control] <- 0L
+  no_overlap$time[!is_control] <- no_overlap$time[!is_control] + 1
   expect_snapshot(
     res <- censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
+      time,
+      event = event,
+      group = group,
       data = no_overlap
     )
   )
@@ -631,51 +678,51 @@ test_that("censored_logrank_test() returns NA if a test can't be computed", {
 
 test_that("censored_logrank_test() ignores the global na.action option", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
-  trial$AVAL[1] <- NA
+  glioma <- glioma_data()
+  glioma$time[1] <- NA
   rlang::local_options(na.action = "na.fail")
 
   res <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial
+    time,
+    event = event,
+    group = group,
+    data = glioma
   )
   expect_equal(res$data_characteristics$missing, 1L)
   expect_equal(
     tidy(res),
     tidy(censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial[-1, ]
+      time,
+      event = event,
+      group = group,
+      data = glioma[-1, ]
     ))
   )
 })
 
 test_that("censored_logrank_test() errors on missing values with `na_rm = FALSE`", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
-  trial$AVAL[1] <- NA
-  trial$TRT01P[2:3] <- NA
-  trial$STRAT2[4] <- NA
+  glioma <- glioma_data()
+  glioma$time[1] <- NA
+  glioma$group[2:3] <- NA
+  glioma$sex[4] <- NA
 
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial,
+      time,
+      event = event,
+      group = group,
+      data = glioma,
       na_rm = FALSE
     )
   )
   expect_no_error(
     censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial[-(1:3), ],
+      time,
+      event = event,
+      group = group,
+      data = glioma[-(1:3), ],
       na_rm = FALSE
     )
   )
@@ -683,160 +730,160 @@ test_that("censored_logrank_test() errors on missing values with `na_rm = FALSE`
 
 test_that("censored_logrank_test() validates inputs", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
-  trial$AVAL_CHR <- as.character(trial$AVAL)
-  trial$AVAL_NEG <- trial$AVAL - 1000
-  trial$AVAL_INF <- trial$AVAL / 0
-  trial$EVENT_CHR <- as.character(trial$EVENT)
-  trial$EVENT_LGL <- trial$EVENT == 1
-  trial$EVENT_HALF <- trial$EVENT / 2
-  trial$EVENT_12 <- trial$EVENT + 1
-  trial$TRT01P_CHR <- as.character(trial$TRT01P)
-  trial$STRAT1_CHR <- as.character(trial$STRAT1)
+  glioma <- glioma_data()
+  glioma$time_chr <- as.character(glioma$time)
+  glioma$time_neg <- glioma$time - 100
+  glioma$time_inf <- glioma$time / 0
+  glioma$event_chr <- as.character(glioma$event)
+  glioma$event_lgl <- glioma$event == 1
+  glioma$event_half <- glioma$event / 2
+  glioma$event_12 <- glioma$event + 1
+  glioma$group_chr <- as.character(glioma$group)
+  glioma$histology_chr <- as.character(glioma$histology)
 
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = as.list(trial)
+      time,
+      event = event,
+      group = group,
+      data = as.list(glioma)
     )
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      c(AVAL, AVAL_NEG),
-      event = EVENT,
-      group = TRT01P,
-      data = trial
+      c(time, time_neg),
+      event = event,
+      group = group,
+      data = glioma
     )
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      AVAL,
+      time,
       event = NOT_A_COLUMN,
-      group = TRT01P,
-      data = trial
+      group = group,
+      data = glioma
     )
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(AVAL_CHR, event = EVENT, group = TRT01P, data = trial)
+    censored_logrank_test(time_chr, event = event, group = group, data = glioma)
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(AVAL_NEG, event = EVENT, group = TRT01P, data = trial)
+    censored_logrank_test(time_neg, event = event, group = group, data = glioma)
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(AVAL_INF, event = EVENT, group = TRT01P, data = trial)
+    censored_logrank_test(time_inf, event = event, group = group, data = glioma)
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(AVAL, event = EVENT_CHR, group = TRT01P, data = trial)
+    censored_logrank_test(time, event = event_chr, group = group, data = glioma)
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(AVAL, event = EVENT_LGL, group = TRT01P, data = trial)
+    censored_logrank_test(time, event = event_lgl, group = group, data = glioma)
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      AVAL,
-      event = EVENT_HALF,
-      group = TRT01P,
-      data = trial
+      time,
+      event = event_half,
+      group = group,
+      data = glioma
     )
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(AVAL, event = EVENT_12, group = TRT01P, data = trial)
+    censored_logrank_test(time, event = event_12, group = group, data = glioma)
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(AVAL, event = EVENT, group = AVAL, data = trial)
+    censored_logrank_test(time, event = event, group = time, data = glioma)
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = c(TRT01P, STRAT1),
-      data = trial
+      time,
+      event = event,
+      group = c(group, histology),
+      data = glioma
     )
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(AVAL, event = EVENT, group = TRT01P_CHR, data = trial)
+    censored_logrank_test(time, event = event, group = group_chr, data = glioma)
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial,
-      strata = AVAL
-    )
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial,
-      strata = STRAT1_CHR
+      time,
+      event = event,
+      group = group,
+      data = glioma,
+      strata = time
     )
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial[trial$TRT01P == "Control", ]
+      time,
+      event = event,
+      group = group,
+      data = glioma,
+      strata = histology_chr
     )
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial,
+      time,
+      event = event,
+      group = group,
+      data = glioma[glioma$group == "Control", ]
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      time,
+      event = event,
+      group = group,
+      data = glioma,
       reference_level = "Placebo"
     )
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial,
+      time,
+      event = event,
+      group = group,
+      data = glioma,
       alternative = "two.sided"
     )
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial,
+      time,
+      event = event,
+      group = group,
+      data = glioma,
       weights = "gehan"
     )
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial,
+      time,
+      event = event,
+      group = group,
+      data = glioma,
       na_rm = "yes"
     )
   )
@@ -844,51 +891,51 @@ test_that("censored_logrank_test() validates inputs", {
 
 test_that("censored_logrank_test() allows one-sided tests and `reference_level` only with two arms", {
   skip_if_not_installed("survival", "3.8-0")
-  trial3 <- simulate_trial3()
+  colon <- colon_data()
 
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial3,
+      time,
+      event = status,
+      group = rx,
+      data = colon,
       alternative = "lesser"
     )
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial3,
-      reference_level = "Control"
+      time,
+      event = status,
+      group = rx,
+      data = colon,
+      reference_level = "Obs"
     )
   )
 })
 
 test_that("censored_logrank_test() print method", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
+  glioma <- glioma_data()
   expect_snapshot(
     res <- print(censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial
+      time,
+      event = event,
+      group = group,
+      data = glioma
     ))
   )
   expect_s3_class(res, "censored_logrank_test")
 
-  trial$AVAL[1:2] <- NA
+  glioma$time[1:2] <- NA
   expect_snapshot(
     print(censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial,
-      strata = STRAT1,
+      time,
+      event = event,
+      group = group,
+      data = glioma,
+      strata = histology,
       alternative = "lesser",
       weights = "peto_peto"
     ))
@@ -897,47 +944,47 @@ test_that("censored_logrank_test() print method", {
 
 test_that("censored_logrank_test() print method for more than two arms", {
   skip_if_not_installed("survival", "3.8-0")
-  trial3 <- simulate_trial3()
+  colon <- colon_data()
   expect_snapshot(
     print(censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial3,
-      strata = STRAT1
+      time,
+      event = status,
+      group = rx,
+      data = colon,
+      strata = sex
     ))
   )
 })
 
 test_that("censored_logrank_test() shows R and SAS code", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
+  glioma <- glioma_data()
 
   expect_snapshot(translate(censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial
+    time,
+    event = event,
+    group = group,
+    data = glioma
   )))
   expect_snapshot(
     translate(censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial,
-      strata = c(STRAT1, STRAT2),
+      time,
+      event = event,
+      group = group,
+      data = glioma,
+      strata = c(histology, sex),
       weights = "peto_peto"
     ))
   )
 
-  trial3 <- simulate_trial3()
+  colon <- colon_data()
   expect_snapshot(
     translate(censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial3,
-      strata = STRAT1
+      time,
+      event = status,
+      group = rx,
+      data = colon,
+      strata = sex
     ))
   )
 })

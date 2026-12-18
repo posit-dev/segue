@@ -1,5 +1,5 @@
 /*
-  Log-rank and weighted log-rank tests with PROC LIFETEST, to compare with
+  Log-rank and weighted log-rank tests with Proc Lifetest, to compare with
   segue::censored_logrank_test().
 
   1. Run make-data.R (from the package root) to write adtte.csv and
@@ -9,10 +9,11 @@
      as SAS data sets to the sas-output/ subdirectory, named
      <table>_<case>.sas7bdat, e.g. tests_unstrat.sas7bdat. It also writes
      session.sas7bdat with the program version and the SAS version.
-  4. Save the log: ODS TRACE lists the name of every table PROC LIFETEST
+  4. Save the log: ODS TRACE lists the name of every table Proc Lifetest
      produces, which shows any table that is named differently in this SAS
      version and therefore wasn't written.
-  5. Run make-sas-observed.R (from the package root) to build the fixtures.
+  5. Run make-sas-observed.R (from the package root) to build the test fixtures
+     in tests/testthat/fixtures/censored-logrank/.
 
   Cases:
 
@@ -27,7 +28,7 @@
   - PETO:          SAS's Peto-Peto test, which segue's "peto_peto" is not
   - WILCOXON:      Gehan, for the planned weights = "gehan"
 
-  ODS tables, from the SAS/STAT 14.1 User's Guide, PROC LIFETEST, "ODS Table
+  ODS tables, from the SAS/STAT 14.1 User's Guide, Proc Lifetest, "ODS Table
   Names", and "Comparison of Two or More Groups of Survival Data":
 
   - HomTests: results of the k-sample tests (chi-square, DF, p-value).
@@ -37,7 +38,7 @@
     matrices of the rank statistics of each test.
 
   The layout of these tables isn't documented, so each one is stored as
-  PROC LIFETEST writes it, and make-sas-observed.R reshapes them. SAS data
+  Proc Lifetest writes it, and make-sas-observed.R reshapes them. SAS data
   sets keep the 8-byte doubles exactly, and R reads them with
   haven::read_sas().
 
@@ -46,7 +47,7 @@
   system options that affect the results are set.
 */
 
-%let dir = /path/to/segue/tests/testthat/fixtures/censored-logrank;
+%let dir = /path/to/segue/inst/validation/censored-logrank;
 %let program_version = 2026-12-18.1;
 
 options dlcreatedir;

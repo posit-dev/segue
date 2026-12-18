@@ -1,81 +1,40 @@
-# Simulated two-arm trial with 300 patients: Control and Experimental (true
-# hazard ratio 0.75), two stratification factors (STRAT1 with three regions,
-# STRAT2 with ECOG 0/1, where ECOG 1 has a 1.5 times higher hazard), and times
-# in whole days. EVENT is 1 for events and 0 for censoring. CNSR gives the
-# reason: 0 for events, 1 for censoring at the data cutoff, and 2 for dropout.
-# The SAS program in fixtures/censored-logrank/ reads CNSR.
-simulate_trial <- function() {
-  set.seed(14)
-  n <- 300
-  trial <- data.frame(
-    USUBJID = sprintf("SIM-%04d", seq_len(n)),
-    TRT01P = factor(
-      rep(c("Control", "Experimental"), length.out = n),
-      levels = c("Control", "Experimental")
-    ),
-    STRAT1 = factor(sample(
-      c("Asia", "Europe", "North America"),
-      n,
-      replace = TRUE
-    )),
-    STRAT2 = factor(sample(c("ECOG 0", "ECOG 1"), n, replace = TRUE))
-  )
-
-  hazard <- 1 /
-    300 *
-    ifelse(trial$TRT01P == "Experimental", 0.75, 1) *
-    ifelse(trial$STRAT2 == "ECOG 1", 1.5, 1)
-  event_day <- ceiling(rexp(n, hazard))
-  cutoff_day <- ceiling(runif(n, 90, 540))
-  dropout_day <- ceiling(rexp(n, 1 / 1500))
-
-  trial$AVAL <- pmin(event_day, cutoff_day, dropout_day)
-  trial$CNSR <- ifelse(
-    trial$AVAL == event_day,
-    0,
-    ifelse(trial$AVAL == cutoff_day, 1, 2)
-  )
-  trial$EVENT <- as.integer(trial$CNSR == 0)
-  trial
+# coin::glioma: 37 patients with malignant glioma, two arms (`group`: Control
+# and RIT), `histology` and `sex` as possible strata, and times in months.
+# `event` is logical in coin, so it is converted to 0/1.
+glioma_data <- function() {
+  testthat::skip_if_not_installed("coin")
+  glioma <- coin::glioma
+  glioma$event <- as.integer(glioma$event)
+  glioma
 }
 
-# Simulated three-arm trial with 450 patients: Control, Low dose, and High dose
-# (true hazard ratios 0.85 and 0.7 against Control), one stratification factor
-# (STRAT1 with three regions), and times in whole days. EVENT is 1 for events
-# and 0 for censoring at the data cutoff, and CNSR is the opposite.
-simulate_trial3 <- function() {
-  set.seed(15)
-  n <- 450
-  trial3 <- data.frame(
-    TRT01P = factor(
-      rep(c("Control", "Low dose", "High dose"), length.out = n),
-      levels = c("Control", "Low dose", "High dose")
-    ),
-    STRAT1 = factor(sample(
-      c("Asia", "Europe", "North America"),
-      n,
-      replace = TRUE
-    ))
+# The death records of survival::colon: 929 patients with colon cancer, three
+# arms (`rx`: Obs, Lev, and Lev+5FU), `status` 0/1, times in days, and `sex`
+# and `differ` (differentiation of the tumor, with 23 missing values) as
+# factors.
+colon_data <- function() {
+  colon <- survival::colon[survival::colon$etype == 2, ]
+  colon$sex <- factor(colon$sex, levels = 0:1, labels = c("Female", "Male"))
+  colon$differ <- factor(
+    colon$differ,
+    levels = 1:3,
+    labels = c("well", "moderate", "poor")
   )
-  true_hr <- c(Control = 1, "Low dose" = 0.85, "High dose" = 0.7)
-  event_day <- ceiling(rexp(n, true_hr[as.character(trial3$TRT01P)] / 300))
-  cutoff_day <- ceiling(runif(n, 90, 540))
-  trial3$AVAL <- pmin(event_day, cutoff_day)
-  trial3$CNSR <- as.integer(event_day > cutoff_day)
-  trial3$EVENT <- 1L - trial3$CNSR
-  trial3
+  rownames(colon) <- NULL
+  colon[c("time", "status", "rx", "sex", "differ")]
 }
 
-# `survdiff()` fits for many kinds of data: two, three, and nine groups; with
+# `survdiff()` fits for many kinds of data: two, three, and six groups; with
 # and without strata; weights rho = 0, 1, and 0.5; tied times; groups without
 # expected events, overall or in one stratum; a group missing from a stratum;
 # a small sample; and one-sample tests (with `offset()`) where fewer or more
 # events happened than expected. `survdiff()` doesn't allow strata in
 # one-sample tests.
 survdiff_cases <- function() {
-  trial <- simulate_trial()
-  trial3 <- simulate_trial3()
-  first_event <- min(trial3$AVAL[trial3$EVENT == 1])
+  glioma <- glioma_data()
+  colon <- colon_data()
+  aml <- survival::aml
+  first_event <- min(colon$time[colon$status == 1])
   fit <- function(formula, data, rho = 0) {
     survival::survdiff(formula, data = data, rho = rho)
   }
@@ -84,64 +43,55 @@ survdiff_cases <- function() {
 
   cases <- list()
   for (rho in c(0, 1, 0.5)) {
-    cases[[paste("two arms, rho", rho)]] <-
-      fit(Surv(AVAL, EVENT) ~ TRT01P, trial, rho)
-    cases[[paste("two arms, one stratum factor, rho", rho)]] <-
-      fit(Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1), trial, rho)
-    cases[[paste("two arms, two strata factors, rho", rho)]] <-
-      fit(Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1, STRAT2), trial, rho)
-    cases[[paste("three arms, rho", rho)]] <-
-      fit(Surv(AVAL, EVENT) ~ TRT01P, trial3, rho)
-    cases[[paste("three arms, stratified, rho", rho)]] <-
-      fit(Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1), trial3, rho)
+    cases[[paste("glioma, rho", rho)]] <-
+      fit(Surv(time, event) ~ group, glioma, rho)
+    cases[[paste("glioma, one stratum factor, rho", rho)]] <-
+      fit(Surv(time, event) ~ group + strata(histology), glioma, rho)
+    cases[[paste("glioma, two strata factors, rho", rho)]] <-
+      fit(Surv(time, event) ~ group + strata(histology, sex), glioma, rho)
+    cases[[paste("colon, rho", rho)]] <-
+      fit(Surv(time, status) ~ rx, colon, rho)
+    cases[[paste("colon, stratified, rho", rho)]] <-
+      fit(Surv(time, status) ~ rx + strata(sex), colon, rho)
+    cases[[paste("aml, tied times in a small sample, rho", rho)]] <-
+      fit(Surv(time, status) ~ x, aml, rho)
   }
 
-  nine <- trial3
-  nine$GROUP <- interaction(nine$TRT01P, nine$STRAT1)
-  cases[["nine groups"]] <- fit(Surv(AVAL, EVENT) ~ GROUP, nine)
+  six <- colon
+  six$group <- interaction(six$rx, six$sex)
+  cases[["six groups"]] <- fit(Surv(time, status) ~ group, six)
 
-  ties <- trial
-  ties$AVAL <- ceiling(ties$AVAL / 30)
-  cases[["tied times"]] <- fit(Surv(AVAL, EVENT) ~ TRT01P, ties)
-  cases[["tied times, stratified, rho 1"]] <-
-    fit(Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1, STRAT2), ties, 1)
-
-  no_expected <- trial3
-  high <- no_expected$TRT01P == "High dose"
-  no_expected$AVAL[high] <- first_event / 2
-  no_expected$EVENT[high] <- 0L
+  no_expected <- colon
+  lev_5fu <- no_expected$rx == "Lev+5FU"
+  no_expected$time[lev_5fu] <- first_event / 2
+  no_expected$status[lev_5fu] <- 0L
   cases[["group without expected events"]] <-
-    fit(Surv(AVAL, EVENT) ~ TRT01P, no_expected)
+    fit(Surv(time, status) ~ rx, no_expected)
   cases[["group without expected events, stratified"]] <-
-    fit(Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1), no_expected)
+    fit(Surv(time, status) ~ rx + strata(sex), no_expected)
 
-  one_stratum <- trial3
-  high <- one_stratum$TRT01P == "High dose" & one_stratum$STRAT1 == "Asia"
-  one_stratum$AVAL[high] <- first_event / 2
-  one_stratum$EVENT[high] <- 0L
+  one_stratum <- colon
+  lev_5fu <- one_stratum$rx == "Lev+5FU" & one_stratum$sex == "Female"
+  one_stratum$time[lev_5fu] <- first_event / 2
+  one_stratum$status[lev_5fu] <- 0L
   cases[["group without expected events in one stratum"]] <-
-    fit(Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1), one_stratum)
+    fit(Surv(time, status) ~ rx + strata(sex), one_stratum)
 
-  missing_arm <- trial3[
-    !(trial3$TRT01P == "High dose" & trial3$STRAT1 == "Asia"),
-  ]
+  missing_arm <- colon[!(colon$rx == "Lev+5FU" & colon$sex == "Female"), ]
   cases[["group missing from a stratum"]] <-
-    fit(Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1), missing_arm)
-
-  small <- ties[c(1:6, 151:156), ]
-  cases[["small sample"]] <- fit(Surv(AVAL, EVENT) ~ TRT01P, small)
+    fit(Surv(time, status) ~ rx + strata(sex), missing_arm)
 
   for (rho in c(0, 1, 0.5)) {
-    for (rate in c(0.01, 0.0005)) {
-      one_sample <- trial
-      one_sample$expected <- exp(-rate * one_sample$AVAL)
+    for (rate in c(0.01, 0.05)) {
+      one_sample <- glioma
+      one_sample$expected <- exp(-rate * one_sample$time)
       cases[[paste("one sample, rate", rate, "rho", rho)]] <-
-        fit(Surv(AVAL, EVENT) ~ offset(expected), one_sample, rho)
+        fit(Surv(time, event) ~ offset(expected), one_sample, rho)
     }
   }
-  ties$expected <- exp(-0.003 * ties$AVAL)
+  aml$expected <- exp(-0.03 * aml$time)
   cases[["one sample, tied times"]] <-
-    fit(Surv(AVAL, EVENT) ~ offset(expected), ties)
+    fit(Surv(time, status) ~ offset(expected), aml)
   cases
 }
 

@@ -1,8 +1,8 @@
-# Creates sas-observed-tests.csv, the PROC LIFETEST results for the cases in
+# Creates sas-observed-tests.csv, the Proc Lifetest results for the cases in
 # logrank.sas, once that program has been run in SAS. Run from the package
 # root:
 #
-#   Rscript tests/testthat/fixtures/censored-logrank/make-sas-observed.R
+#   Rscript inst/validation/censored-logrank/make-sas-observed.R
 #
 # logrank.sas writes its ODS tables as SAS data sets to sas-output/, one per
 # table and case, e.g. sas-output/tests_unstrat.sas7bdat. The SAS version
@@ -22,7 +22,10 @@
 
 library(haven)
 
-dir <- file.path("tests", "testthat", "fixtures", "censored-logrank")
+dir <- file.path("inst", "validation", "censored-logrank")
+# The tests read the results from the fixtures.
+out_dir <- file.path("tests", "testthat", "fixtures", "censored-logrank")
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 cases <- c("unstrat", "strat", "arm3_global")
 
 read_results <- function(name) {
@@ -71,6 +74,6 @@ observed <- data.frame(
 
 utils::write.csv(
   observed,
-  file.path(dir, "sas-observed-tests.csv"),
+  file.path(out_dir, "sas-observed-tests.csv"),
   row.names = FALSE
 )

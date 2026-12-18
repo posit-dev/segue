@@ -97,6 +97,35 @@
 #'
 #' CAMIS Working Group. "R vs SAS: Weighted Log-Rank Tests."
 #' \url{https://psiaims.github.io/CAMIS/Comp/r-sas\%20weighted\%20logrank.html}
+#' @examplesIf rlang::is_installed(c("coin", "dplyr", "survival"))
+#' # `event` is logical in coin's glioma data, and must be 0 or 1.
+#' glioma <- coin::glioma |> dplyr::mutate(event = as.integer(event))
+#'
+#' # Two arms: the chi-square statistic
+#' res <- censored_logrank_test(time, event = event, group = group, data = glioma)
+#' res
+#' tidy(res)
+#'
+#' # Two arms, stratified by histology
+#' res_strat <- censored_logrank_test(
+#'   time,
+#'   event = event,
+#'   group = group,
+#'   data = glioma,
+#'   strata = histology
+#' )
+#' tidy(res_strat)
+#'
+#' # A one-sided test uses the z statistic: does RIT have a lower hazard than
+#' # Control, the reference arm?
+#' res_lesser <- censored_logrank_test(
+#'   time,
+#'   event = event,
+#'   group = group,
+#'   data = glioma,
+#'   alternative = "lesser"
+#' )
+#' tidy(res_lesser)
 #' @export
 censored_logrank_test <- function(
   time,
@@ -313,9 +342,15 @@ tidy.censored_logrank_test <- function(x, ...) {
 }
 
 # The test can't be computed if no events happened while at least two arms
-# were at risk: then all variances are 0.
+# were at risk: then all variances are 0. `survdiff()` can return rounding
+# error instead of exactly 0 (e.g. 2.2e-16), so variances up to a small
+# tolerance count as 0.
 can_compute_logrank <- function(fit) {
-  any(diag(as.matrix(fit$var)) > 0)
+  any(is_positive_variance(diag(as.matrix(fit$var))))
+}
+
+is_positive_variance <- function(x) {
+  x > sqrt(.Machine$double.eps)
 }
 
 # The test of a `survdiff()` fit as an `htest` object, so that `broom::tidy()`
@@ -376,7 +411,7 @@ logrank_z_htest <- function(fit, options, method) {
   variance <- fit$var[k, k]
 
   z <- NA_real_
-  if (variance > 0) {
+  if (is_positive_variance(variance)) {
     z <- unname(o_minus_e / sqrt(variance))
   }
   p_value <- switch(

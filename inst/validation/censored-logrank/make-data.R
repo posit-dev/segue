@@ -1,14 +1,13 @@
-# Writes the simulated trials from tests/testthat/helper-censored-logrank.R to
-# CSV, so that logrank.sas analyzes the same data as the tests. Run from the
-# package root:
+# Writes the simulated trials from simulate-trials.R to CSV, so that
+# logrank.sas analyzes them. Run from the package root:
 #
-#   Rscript tests/testthat/fixtures/censored-logrank/make-data.R
+#   Rscript inst/validation/censored-logrank/make-data.R
 #
 # All times are whole days, CNSR is 0 (event), 1, or 2 (censored), and EVENT
 # is 0 or 1, so the CSV files hold the data exactly.
 
-source(file.path("tests", "testthat", "helper-censored-logrank.R"))
-out_dir <- file.path("tests", "testthat", "fixtures", "censored-logrank")
+out_dir <- file.path("inst", "validation", "censored-logrank")
+source(file.path(out_dir, "simulate-trials.R"))
 
 adtte <- simulate_trial()
 adtte3 <- simulate_trial3()

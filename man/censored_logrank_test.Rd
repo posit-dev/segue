@@ -189,6 +189,38 @@ each stratum and then summed over the strata. \verb{Proc Lifetest} does the
 same with \verb{STRATA strata / GROUP=group}.
 }
 }
+\examples{
+\dontshow{if (rlang::is_installed(c("coin", "dplyr", "survival"))) withAutoprint(\{ # examplesIf}
+# `event` is logical in coin's glioma data, and must be 0 or 1.
+glioma <- coin::glioma |> dplyr::mutate(event = as.integer(event))
+
+# Two arms: the chi-square statistic
+res <- censored_logrank_test(time, event = event, group = group, data = glioma)
+res
+tidy(res)
+
+# Two arms, stratified by histology
+res_strat <- censored_logrank_test(
+  time,
+  event = event,
+  group = group,
+  data = glioma,
+  strata = histology
+)
+tidy(res_strat)
+
+# A one-sided test uses the z statistic: does RIT have a lower hazard than
+# Control, the reference arm?
+res_lesser <- censored_logrank_test(
+  time,
+  event = event,
+  group = group,
+  data = glioma,
+  alternative = "lesser"
+)
+tidy(res_lesser)
+\dontshow{\}) # examplesIf}
+}
 \references{
 Harrington, D. P., and Fleming, T. R. 1982. "A Class of Rank Test
 Procedures for Censored Survival Data." \emph{Biometrika} 69 (3): 553-566.
