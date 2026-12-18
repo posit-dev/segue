@@ -5,37 +5,39 @@
 \title{Create Life Tables with Survival Estimates}
 \usage{
 censored_survival_table(
-  times,
-  ...,
+  time,
   event,
-  data,
   group = NULL,
+  data,
+  ...,
   type = NULL,
-  method = c("survival", "survival_sas")
+  method = c("survival", "survival_sas"),
+  na_rm = TRUE
 )
 }
 \arguments{
-\item{times}{One or two numeric columns of \code{data} for the event times. Uses
-<\code{\link[tidyselect:language]{tidy-select}}> to specify the values. Use one
-column for right- or left-censored data (or data without censoring) and
-two columns, the lower and upper times, for interval-censored data.}
-
-\item{...}{Named options to pass to \code{\link[survival:survfit]{survival::survfit()}}. See the
-"Options for \code{survfit()}" section in Details.}
+\item{time}{One or two numeric columns of \code{data} for the event times, with
+non-negative, finite values. Uses <\code{\link[tidyselect:language]{tidy-select}}>
+to specify the values. Use one column for right- or left-censored data (or
+data without censoring) and two columns, the lower and upper times, for
+interval-censored data.}
 
 \item{event}{One column of \code{data} with whole numbers for the event status.
 Uses <\code{\link[tidyselect:language]{tidy-select}}> to specify the value. The
 codes depend on \code{type}; see Details.}
 
-\item{data}{A data frame.}
-
-\item{group}{Zero or more factor or character columns of \code{data} for the
+\item{group}{Zero or more factor columns of \code{data} for the
 groups. Uses <\code{\link[tidyselect:language]{tidy-select}}> to specify the values.
 The default, \code{NULL}, uses no groups.}
 
+\item{data}{A data frame.}
+
+\item{...}{Named options to pass to \code{\link[survival:survfit]{survival::survfit()}}. See the
+"Options for \code{survfit()}" section in Details.}
+
 \item{type}{A single character string for the type of censoring, passed to
 the \code{type} argument of \code{\link[survival:Surv]{survival::Surv()}}: \code{"right"}, \code{"left"}, or
-\code{"interval"}. The default, \code{NULL}, uses \code{"right"} for one \code{times} column
+\code{"interval"}. The default, \code{NULL}, uses \code{"right"} for one \code{time} column
 and \code{"interval"} for two. \code{"left"} must be given explicitly because one
 column of times cannot show whether the data are left or right censored.}
 
@@ -45,13 +47,18 @@ column of times cannot show whether the data are left or right censored.}
 \item \code{"survival_sas"}: Uses options with \code{\link[survival:survfit]{survival::survfit()}} to emulate the
 defaults used by \pkg{SAS}.
 }}
+
+\item{na_rm}{A single logical. If \code{TRUE} (the default), rows with missing
+values that are needed for the analysis are removed, and their number is
+reported (see "Missing values" in Details). If \code{FALSE}, these missing
+values are an error.}
 }
 \value{
 An object with classes \code{"censored_survival_table"} and
 \code{"segue_object"} with elements
 \itemize{
 \item \code{code}: contains code in R and SAS for \code{\link[=translate]{translate()}}.
-\item \code{results}: the results
+\item \code{results}: a list with one element, the \code{\link[survival:survfit]{survival::survfit()}} result.
 \item \code{data_characteristics}: characteristics of the data.
 \item \code{options}: records options that were used by the function.
 }
@@ -99,8 +106,8 @@ code every row as an event.
 
 \subsection{Missing values}{
 
-A row is removed when a value that \code{\link[survival:Surv]{survival::Surv()}} needs is missing, or
-when a \code{group} value is missing. With interval censoring, the upper time is
+With \code{na_rm = TRUE}, a row is removed when a value that \code{\link[survival:Surv]{survival::Surv()}}
+needs is missing, or when a \code{group} value is missing. With interval censoring, the upper time is
 used only for rows with an \code{event} value of 3 (interval censored), so it can
 be missing for the other rows.
 }
@@ -211,5 +218,8 @@ CAMIS Working Group page on the Kaplan-Meier method: \url{https://psiaims.github
 }
 \seealso{
 \code{\link[survival:Surv]{survival::Surv()}}, \code{\link[survival:survfit]{survival::survfit()}}
+
+Other Censored Survival Outcomes:
+\code{\link[=censored_logrank_test]{censored_logrank_test()}}
 }
 \concept{Censored Survival Outcomes}

@@ -5,14 +5,15 @@
 #' data and Turnbull estimates for left- and interval-censored data.
 #'
 #' @family Censored Survival Outcomes
-#' @param times One or two numeric columns of `data` for the event times. Uses
-#'  <[`tidy-select`][tidyselect::language]> to specify the values. Use one
-#'  column for right- or left-censored data (or data without censoring) and
-#'  two columns, the lower and upper times, for interval-censored data.
+#' @param time One or two numeric columns of `data` for the event times, with
+#'  non-negative, finite values. Uses <[`tidy-select`][tidyselect::language]>
+#'  to specify the values. Use one column for right- or left-censored data (or
+#'  data without censoring) and two columns, the lower and upper times, for
+#'  interval-censored data.
 #' @param event One column of `data` with whole numbers for the event status.
 #'  Uses <[`tidy-select`][tidyselect::language]> to specify the value. The
 #'  codes depend on `type`; see Details.
-#' @param group Zero or more factor or character columns of `data` for the
+#' @param group Zero or more factor columns of `data` for the
 #'  groups. Uses <[`tidy-select`][tidyselect::language]> to specify the values.
 #'  The default, `NULL`, uses no groups.
 #' @param data A data frame.
@@ -20,13 +21,17 @@
 #'   "Options for `survfit()`" section in Details.
 #' @param type A single character string for the type of censoring, passed to
 #'   the `type` argument of [survival::Surv()]: `"right"`, `"left"`, or
-#'   `"interval"`. The default, `NULL`, uses `"right"` for one `times` column
+#'   `"interval"`. The default, `NULL`, uses `"right"` for one `time` column
 #'   and `"interval"` for two. `"left"` must be given explicitly because one
 #'   column of times cannot show whether the data are left or right censored.
 #' @param method A single character string with possible values:
 #'   - `"survival"`: Uses defaults of [survival::survfit()]
 #'   - `"survival_sas"`: Uses options with [survival::survfit()] to emulate the
 #'      defaults used by \pkg{SAS}.
+#' @param na_rm A single logical. If `TRUE` (the default), rows with missing
+#'   values that are needed for the analysis are removed, and their number is
+#'   reported (see "Missing values" in Details). If `FALSE`, these missing
+#'   values are an error.
 #'
 #' @details
 #'
@@ -65,8 +70,8 @@
 #'
 #' ## Missing values
 #'
-#' A row is removed when a value that [survival::Surv()] needs is missing, or
-#' when a `group` value is missing. With interval censoring, the upper time is
+#' With `na_rm = TRUE`, a row is removed when a value that [survival::Surv()]
+#' needs is missing, or when a `group` value is missing. With interval censoring, the upper time is
 #' used only for rows with an `event` value of 3 (interval censored), so it can
 #' be missing for the other rows.
 #'
@@ -89,7 +94,7 @@
 #' @return An object with classes `"censored_survival_table"` and
 #' `"segue_object"` with elements
 #'   - `code`: contains code in R and SAS for [translate()].
-#'   - `results`: the results
+#'   - `results`: a list with one element, the [survival::survfit()] result.
 #'   - `data_characteristics`: characteristics of the data.
 #'   - `options`: records options that were used by the function.
 #'
@@ -116,26 +121,26 @@
 #'
 #' @export
 censored_survival_table <- function(
-  times,
-  ...,
+  time,
   event,
-  data,
   group = NULL,
+  data,
+  ...,
   type = NULL,
-  method = c("survival", "survival_sas")
+  method = c("survival", "survival_sas"),
+  na_rm = TRUE
 ) {
   rlang::check_installed("survival")
-  if (!is.data.frame(data)) {
-    rlang::stop_input_type(data, "a data frame")
-  }
+  rlang::check_data_frame(data)
+  rlang::check_bool(na_rm)
   method <- rlang::arg_match(method, c("survival", "survival_sas"))
   the_dots <- list(...)
   check_survfit_dots(the_dots, method)
 
   times_cols <- select_columns(
-    rlang::enquo(times),
+    rlang::enquo(time),
     data,
-    "times",
+    "time",
     min = 1,
     max = 2
   )
@@ -150,11 +155,11 @@ censored_survival_table <- function(
 
   type <- check_surv_type(type, times_cols)
   for (col in times_cols) {
-    check_numeric_column(data[[col]], col, "times")
+    check_time_column(data[[col]], col, "time")
   }
   check_whole_number_column(data[[event_col]], event_col, "event")
   for (col in group_cols) {
-    check_grouping_column(data[[col]], col, "group")
+    check_factor_column(data[[col]], col, "group")
   }
 
   # ----------------------------------------------------------------------------
@@ -162,7 +167,7 @@ censored_survival_table <- function(
 
   opts <- list(
     method = method,
-    times = times_cols,
+    time = times_cols,
     event = event_col,
     group = group_cols,
     type = type
@@ -174,6 +179,14 @@ censored_survival_table <- function(
   # only for interval-censored rows (status 3). Rows with missing groups are
   # also removed.
   data <- data[, c(times_cols, event_col, group_cols), drop = FALSE]
+  if (!na_rm) {
+    needed <- as.list(data[c(times_cols[1], event_col, group_cols)])
+    if (length(times_cols) == 2) {
+      upper <- data[[times_cols[2]]]
+      needed[[times_cols[2]]] <- upper[data[[event_col]] %in% 3]
+    }
+    check_no_missing(needed, names(needed))
+  }
   surv_obj <- rlang::eval_tidy(mod_form[[2]], data = data)
   complt_rows <- !is.na(surv_obj) &
     rowSums(is.na(data[, group_cols, drop = FALSE])) == 0
@@ -213,16 +226,16 @@ censored_survival_table <- function(
   data_summary$ptype <- data[0, ]
   # Surv() codes events as 1 for all types; the other codes are censoring.
   data_summary$censored <- sum(surv_status != 1)
-  data_summary$samples <- nrow(data)
+  data_summary$total <- nrow(data)
   data_summary$missing <- sum(!complt_rows)
 
   # ----------------------------------------------------------------------------
   # Return
 
   res <- new_segue(
-    code = list(r = cl, sas = sas_code),
+    code = list(r = list(cl), sas = list(sas_code)),
     options = opts,
-    results = res,
+    results = list(res),
     data_characteristics = data_summary,
     classes = "censored_survival_table"
   )
@@ -235,7 +248,7 @@ censored_survival_table <- function(
 #' @export
 print.censored_survival_table <- function(x, ...) {
   # Everything goes to stdout: cli formats the text, and cat_line() writes it.
-  num_samples <- x$data_characteristics$samples
+  num_samples <- x$data_characteristics$total
   num_censored <- x$data_characteristics$censored
   data_bullets <- cli::format_bullets_raw(
     c(
@@ -261,14 +274,14 @@ print.censored_survival_table <- function(x, ...) {
   )
 
   rlang::check_installed("survival")
-  print(x$results)
+  print(x$results[[1]])
 
   invisible(x)
 }
 
 #' @export
 tidy.censored_survival_table <- function(x, ...) {
-  res <- broom::tidy(x$results, ...)
+  res <- broom::tidy(x$results[[1]], ...)
   if (any(names(res) == "strata")) {
     res <- strata_to_columns(
       res,
@@ -282,7 +295,7 @@ tidy.censored_survival_table <- function(x, ...) {
 # ------------------------------------------------------------------------------
 # Helpers
 
-# Returns the censoring type. The default is "right" for one `times` column
+# Returns the censoring type. The default is "right" for one `time` column
 # and "interval" for two.
 # ------------------------------------------------------------------------------
 # Check the arguments passed in `...` to survival::survfit().
@@ -459,7 +472,7 @@ check_surv_type <- function(type, times, call = rlang::caller_env()) {
   }
   if (num_times != needed) {
     cli::cli_abort(
-      "{.code type = {.str {type}}} requires {needed} {.arg times}
+      "{.code type = {.str {type}}} requires {needed} {.arg time}
        column{?s}, not {num_times}.",
       call = call
     )
@@ -469,7 +482,7 @@ check_surv_type <- function(type, times, call = rlang::caller_env()) {
 
 # Make the unevaluated formula `survival::Surv(time, event, time2) ~ groups`
 # from the column names selected by tidyselect. `time2` is included for
-# interval censoring (two `times` columns). `type` is included unless it is
+# interval censoring (two `time` columns). `type` is included unless it is
 # "right", the Surv() default. The right-hand side is `1` when there are no
 # groups.
 surv_fit_formula <- function(
@@ -503,7 +516,7 @@ surv_fit_formula <- function(
 # ------------------------------------------------------------------------------
 # Make the list of arguments for sas_proc() that matches a survfit() call.
 # `survfit_opts` are the survfit() arguments (`call_opts` and those passed in
-# `...`) and `settings` has the `times`, `event`, and `group` column names.
+# `...`) and `settings` has the `time`, `event`, and `group` column names.
 #
 # Right censoring uses `Proc Lifetest`. Its default confidence limits are
 # log-log (survfit() uses "log"), so `conftype=` is written only when it

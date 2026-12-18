@@ -163,7 +163,8 @@ holds \eqn{V}, so the z statistic can be computed from them.
 
 Only right-censored data are allowed: \code{event} is 0 for rows censored at
 \code{time} and 1 for rows with an event at \code{time}. The R code uses
-\code{Surv(time, event)}, and the SAS code uses \code{time*event(0)}, where \code{(0)}
+\code{Surv(time, event)}, and the SAS code uses \verb{&time*&censor(0)}, where
+\verb{&time} and \verb{&censor} stand for the \code{time} and \code{event} columns and \code{(0)}
 gives the \code{event} value of censored rows.
 }
 
@@ -233,4 +234,8 @@ CAMIS Working Group. "R vs SAS: Weighted Log-Rank Tests."
 \seealso{
 \code{\link[=tidy.censored_logrank_test]{tidy.censored_logrank_test()}}, \code{\link[survival:Surv]{survival::Surv()}},
 \code{\link[survival:survdiff]{survival::survdiff()}}
+
+Other Censored Survival Outcomes:
+\code{\link[=censored_survival_table]{censored_survival_table()}}
 }
+\concept{Censored Survival Outcomes}

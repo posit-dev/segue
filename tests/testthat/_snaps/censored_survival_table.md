@@ -20,7 +20,7 @@
       censored_survival_table(c(start, time, x), event = status, data = dat)
     Condition
       Error in `censored_survival_table()`:
-      ! `times` must select between 1 and 2 columns of `data`, not 3.
+      ! `time` must select between 1 and 2 columns of `data`, not 3.
 
 ---
 
@@ -36,7 +36,7 @@
       censored_survival_table(c(time, arm), event = status, data = dat)
     Condition
       Error in `censored_survival_table()`:
-      ! The `times` column arm must be numeric, not a character vector.
+      ! The `time` column arm must be numeric, not a <factor> object.
 
 ---
 
@@ -44,7 +44,7 @@
       censored_survival_table(time, event = arm, data = dat)
     Condition
       Error in `censored_survival_table()`:
-      ! The `event` column arm must be numeric, not a character vector.
+      ! The `event` column arm must be numeric, not a <factor> object.
 
 ---
 
@@ -60,7 +60,33 @@
       censored_survival_table(time, event = status, group = x, data = dat)
     Condition
       Error in `censored_survival_table()`:
-      ! The `group` column x must be a factor or character vector, not a double vector.
+      ! The `group` column x must be a factor, not a double vector.
+
+---
+
+    Code
+      censored_survival_table(time, event = status, group = arm, data = transform(dat,
+        arm = as.character(arm)))
+    Condition
+      Error in `censored_survival_table()`:
+      ! The `group` column arm must be a factor, not a character vector.
+
+---
+
+    Code
+      censored_survival_table(time, event = status, data = transform(dat, time = -
+        time))
+    Condition
+      Error in `censored_survival_table()`:
+      ! The `time` column time can't contain negative values.
+
+---
+
+    Code
+      censored_survival_table(time, event = status, data = dat, na_rm = "no")
+    Condition
+      Error in `censored_survival_table()`:
+      ! `na_rm` must be `TRUE` or `FALSE`, not the string "no".
 
 # strata_to_columns() errors with bad strata
 
@@ -133,7 +159,7 @@
       run;
     Code
       sas_code <- censored_survival_sas_code(list(conf.type = "log-log", timefix = FALSE),
-      interval[c("times", "event", "type")])
+      interval[c("time", "event", "type")])
       rlang::exec("sas_proc", !!!sas_code)
     Output
       proc iclifetest data=&dsn;
@@ -328,7 +354,7 @@
       censored_survival_table(c(lower, upper), event = status, data = dat, type = "left")
     Condition
       Error in `censored_survival_table()`:
-      ! `type = "left"` requires 1 `times` column, not 2.
+      ! `type = "left"` requires 1 `time` column, not 2.
 
 ---
 
@@ -336,5 +362,26 @@
       censored_survival_table(lower, event = status, data = dat, type = "interval")
     Condition
       Error in `censored_survival_table()`:
-      ! `type = "interval"` requires 2 `times` columns, not 1.
+      ! `type = "interval"` requires 2 `time` columns, not 1.
+
+# censored_survival_table() errors on missing values with `na_rm = FALSE`
+
+    Code
+      censored_survival_table(time, event = status, group = arm, data = dat, na_rm = FALSE)
+    Condition
+      Error in `censored_survival_table()`:
+      ! The analysis variables can't contain missing values with `na_rm = FALSE`.
+      x `time` has 2 missing values.
+      x `arm` has 1 missing value.
+      i Use `na_rm = TRUE` to remove the rows with missing values.
+
+---
+
+    Code
+      censored_survival_table(c(lower, upper), event = status, data = int_dat, na_rm = FALSE)
+    Condition
+      Error in `censored_survival_table()`:
+      ! The analysis variables can't contain missing values with `na_rm = FALSE`.
+      x `upper` has 1 missing value.
+      i Use `na_rm = TRUE` to remove the rows with missing values.
 

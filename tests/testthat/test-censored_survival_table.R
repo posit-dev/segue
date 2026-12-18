@@ -4,7 +4,7 @@ test_that("censored_survival_table() selects columns", {
 
   res <- censored_survival_table(time, event = status, data = dat)
   expect_s3_class(res, c("censored_survival_table", "segue_object"))
-  expect_equal(res$options$times, "time")
+  expect_equal(res$options$time, "time")
   expect_equal(res$options$event, "status")
   expect_equal(res$options$group, character(0))
   expect_equal(res$options$method, "survival")
@@ -16,7 +16,7 @@ test_that("censored_survival_table() selects columns", {
     data = surv_interval_test_data(),
     method = "survival_sas"
   )
-  expect_equal(res$options$times, c("lower", "upper"))
+  expect_equal(res$options$time, c("lower", "upper"))
   expect_equal(res$options$group, c("arm", "site"))
   expect_equal(res$options$method, "survival_sas")
 })
@@ -48,6 +48,24 @@ test_that("censored_survival_table() validates arguments", {
   })
   expect_snapshot(error = TRUE, {
     censored_survival_table(time, event = status, group = x, data = dat)
+  })
+  expect_snapshot(error = TRUE, {
+    censored_survival_table(
+      time,
+      event = status,
+      group = arm,
+      data = transform(dat, arm = as.character(arm))
+    )
+  })
+  expect_snapshot(error = TRUE, {
+    censored_survival_table(
+      time,
+      event = status,
+      data = transform(dat, time = -time)
+    )
+  })
+  expect_snapshot(error = TRUE, {
+    censored_survival_table(time, event = status, data = dat, na_rm = "no")
   })
 })
 
@@ -171,7 +189,7 @@ test_that("strata_to_columns() errors with bad strata", {
 
 test_that("censored_survival_sas_code() writes Proc Lifetest code", {
   right <- list(
-    times = "time",
+    time = "time",
     event = "status",
     group = character(0),
     type = "right"
@@ -199,19 +217,19 @@ test_that("censored_survival_sas_code() writes Proc Lifetest code", {
 
 test_that("censored_survival_sas_code() writes Proc Iclifetest code", {
   interval <- list(
-    times = c("lower", "upper"),
+    time = c("lower", "upper"),
     event = "status",
     group = "arm",
     type = "interval"
   )
-  left <- list(times = "time", event = "status", type = "left")
+  left <- list(time = "time", event = "status", type = "left")
 
   expect_snapshot({
     sas_code <- censored_survival_sas_code(list(), interval)
     rlang::exec("sas_proc", !!!sas_code)
     sas_code <- censored_survival_sas_code(
       list(conf.type = "log-log", timefix = FALSE),
-      interval[c("times", "event", "type")]
+      interval[c("time", "event", "type")]
     )
     rlang::exec("sas_proc", !!!sas_code)
     sas_code <- censored_survival_sas_code(list(), left)
@@ -225,7 +243,7 @@ test_that("censored_survival_table() saves the SAS code", {
 
   res <- censored_survival_table(time, event = status, group = arm, data = dat)
   expect_equal(
-    res$code$sas,
+    res$code$sas[[1]],
     list(
       proc = "lifetest",
       options = c(conftype = "log"),
@@ -240,7 +258,10 @@ test_that("censored_survival_table() saves the SAS code", {
     data = dat,
     method = "survival_sas"
   )
-  expect_equal(res$code$sas, list(proc = "lifetest", time = "&time*&censor(0)"))
+  expect_equal(
+    res$code$sas[[1]],
+    list(proc = "lifetest", time = "&time*&censor(0)")
+  )
 })
 
 test_that("censored_survival_table() prints to stdout only", {
@@ -264,10 +285,10 @@ test_that("censored_survival_table() passes `...` to survfit()", {
     conf.int = 0.9,
     conf.type = "plain"
   )
-  expect_equal(res$results$conf.int, 0.9)
-  expect_equal(res$results$conf.type, "plain")
-  expect_equal(res$code$r$conf.int, 0.9)
-  expect_equal(res$code$sas$options, c(conftype = "linear", alpha = "0.1"))
+  expect_equal(res$results[[1]]$conf.int, 0.9)
+  expect_equal(res$results[[1]]$conf.type, "plain")
+  expect_equal(res$code$r[[1]]$conf.int, 0.9)
+  expect_equal(res$code$sas[[1]]$options, c(conftype = "linear", alpha = "0.1"))
 
   res <- censored_survival_table(
     time,
@@ -276,9 +297,9 @@ test_that("censored_survival_table() passes `...` to survfit()", {
     conf.int = 0.9,
     method = "survival_sas"
   )
-  expect_equal(res$results$conf.type, "log-log")
-  expect_equal(res$results$conf.int, 0.9)
-  expect_equal(res$code$sas$options, c(alpha = "0.1"))
+  expect_equal(res$results[[1]]$conf.type, "log-log")
+  expect_equal(res$results[[1]]$conf.int, 0.9)
+  expect_equal(res$code$sas[[1]]$options, c(alpha = "0.1"))
 })
 
 test_that("check_survfit_dots() allows survfit() options", {
@@ -376,7 +397,7 @@ test_that("censored_survival_table() checks `...`", {
     timefix = FALSE,
     method = "survival_sas"
   )
-  expect_equal(res$results$conf.type, "log-log")
+  expect_equal(res$results[[1]]$conf.type, "log-log")
 })
 
 test_that("censored_survival_table() counts censored samples", {
@@ -397,13 +418,13 @@ test_that("censored_survival_table() works with uncensored data", {
 
   res <- censored_survival_table(time, event = status, data = dat)
   expected <- survival::survfit(survival::Surv(time, status) ~ 1, data = dat)
-  expect_equal(res$results$surv, expected$surv)
+  expect_equal(res$results[[1]]$surv, expected$surv)
   expect_equal(res$data_characteristics$censored, 0)
-  expect_equal(res$data_characteristics$samples, nrow(dat))
+  expect_equal(res$data_characteristics$total, nrow(dat))
   expect_equal(res$data_characteristics$missing, 0)
 
   tidy_res <- tidy(res)
-  expect_identical(tidy_res, broom::tidy(res$results))
+  expect_identical(tidy_res, broom::tidy(res$results[[1]]))
   expect_all_equal(tidy_res$n.censor, 0)
 })
 
@@ -416,7 +437,7 @@ test_that("censored_survival_table() works with right-censored data", {
     survival::Surv(time, status) ~ arm,
     data = dat
   )
-  expect_equal(res$results$surv, expected$surv)
+  expect_equal(res$results[[1]]$surv, expected$surv)
   expect_equal(res$data_characteristics$censored, sum(dat$status == 0))
 
   tidy_res <- tidy(res)
@@ -441,12 +462,12 @@ test_that("censored_survival_table() works with left-censored data", {
     survival::Surv(time, status, type = "left") ~ 1,
     data = dat
   )
-  expect_equal(res$results$time, expected$time)
-  expect_equal(res$results$surv, expected$surv)
+  expect_equal(res$results[[1]]$time, expected$time)
+  expect_equal(res$results[[1]]$surv, expected$surv)
   expect_equal(res$options$type, "left")
   expect_equal(res$data_characteristics$censored, sum(dat$status == 0))
-  expect_equal(res$code$sas$proc, "iclifetest")
-  r_code <- paste(rlang::expr_deparse(res$code$r), collapse = " ")
+  expect_equal(res$code$sas[[1]]$proc, "iclifetest")
+  r_code <- paste(rlang::expr_deparse(res$code$r[[1]]), collapse = " ")
   expect_match(r_code, 'type = "left"', fixed = TRUE)
   expect_equal(capture.output(print(res))[1], "Turnbull Curves")
 
@@ -460,7 +481,7 @@ test_that("censored_survival_table() works with left-censored data", {
   tidy_res <- tidy(res)
   expect_named(
     tidy_res,
-    c("arm", setdiff(names(broom::tidy(res$results)), "strata"))
+    c("arm", setdiff(names(broom::tidy(res$results[[1]])), "strata"))
   )
   expect_setequal(tidy_res$arm, c("a", "b"))
 })
@@ -479,9 +500,9 @@ test_that("censored_survival_table() works with interval-censored data", {
     survival::Surv(lower, upper, status, type = "interval") ~ arm + site,
     data = dat
   )
-  expect_equal(res$results$surv, expected$surv)
-  expect_equal(res$code$sas$proc, "iclifetest")
-  expect_equal(res$code$sas$strata, "&group")
+  expect_equal(res$results[[1]]$surv, expected$surv)
+  expect_equal(res$code$sas[[1]]$proc, "iclifetest")
+  expect_equal(res$code$sas[[1]]$strata, "&group")
 
   tidy_res <- tidy(res)
   expect_named(
@@ -540,13 +561,13 @@ test_that("censored_survival_table() keeps rows with unneeded upper times", {
     data = dat
   )
   expect_equal(res$data_characteristics$missing, 0)
-  expect_equal(res$data_characteristics$samples, nrow(dat))
-  expect_equal(res$results$surv, expected$results$surv)
+  expect_equal(res$data_characteristics$total, nrow(dat))
+  expect_equal(res$results[[1]]$surv, expected$results[[1]]$surv)
 
   na_dat$upper[1] <- NA
   res <- censored_survival_table(c(lower, upper), event = status, data = na_dat)
   expect_equal(res$data_characteristics$missing, 1)
-  expect_equal(res$data_characteristics$samples, nrow(dat) - 1)
+  expect_equal(res$data_characteristics$total, nrow(dat) - 1)
 })
 
 test_that("censored_survival_table() removes rows with missing groups", {
@@ -556,7 +577,44 @@ test_that("censored_survival_table() removes rows with missing groups", {
 
   res <- censored_survival_table(time, event = status, group = arm, data = dat)
   expect_equal(res$data_characteristics$missing, 1)
-  expect_equal(res$data_characteristics$samples, nrow(dat) - 1)
+  expect_equal(res$data_characteristics$total, nrow(dat) - 1)
+})
+
+test_that("censored_survival_table() errors on missing values with `na_rm = FALSE`", {
+  skip_if_not_installed("survival")
+  dat <- surv_strata_test_data()
+  dat$arm[2] <- NA
+  dat$time[c(1, 3)] <- NA
+
+  expect_snapshot(error = TRUE, {
+    censored_survival_table(
+      time,
+      event = status,
+      group = arm,
+      data = dat,
+      na_rm = FALSE
+    )
+  })
+
+  int_dat <- surv_interval_test_data()
+  int_dat$upper[int_dat$status != 3] <- NA
+  res <- censored_survival_table(
+    c(lower, upper),
+    event = status,
+    data = int_dat,
+    na_rm = FALSE
+  )
+  expect_equal(res$data_characteristics$missing, 0)
+
+  int_dat$upper[1] <- NA
+  expect_snapshot(error = TRUE, {
+    censored_survival_table(
+      c(lower, upper),
+      event = status,
+      data = int_dat,
+      na_rm = FALSE
+    )
+  })
 })
 
 test_that("censored_survival_table() counts censored rows for each type", {

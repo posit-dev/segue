@@ -25,7 +25,7 @@ A one-sided test needs the direction of the difference, which the chi-square sta
 
 ## Right-censored data
 
-Only right-censored data are allowed: `event` is 0 for rows censored at `time` and 1 for rows with an event at `time`. The R code uses `Surv(time, event)`, and the SAS code uses `time*event(0)`, where `(0)` gives the `event` value of censored rows.
+Only right-censored data are allowed: `event` is 0 for rows censored at `time` and 1 for rows with an event at `time`. The R code uses `Surv(time, event)`, and the SAS code uses `&time*&censor(0)`, where `&time` and `&censor` stand for the `time` and `event` columns and `(0)` gives the `event` value of censored rows.
 
 ## Stratified tests
 

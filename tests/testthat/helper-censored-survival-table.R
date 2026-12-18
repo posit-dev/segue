@@ -3,7 +3,7 @@ surv_test_data <- function() {
     start = c(0, 0, 1, 2),
     time = c(5, 3, 8, 6),
     status = c(1L, 0L, 1L, 1L),
-    arm = c("a", "b", "a", "b"),
+    arm = factor(c("a", "b", "a", "b")),
     site = factor(c("s1", "s1", "s2", "s2")),
     x = c(0.5, 1, 1.5, 2)
   )
@@ -16,7 +16,7 @@ surv_interval_test_data <- function() {
     lower = c(2, 4, 1, 3, 5, 2),
     upper = c(4, 4, 1, 6, 5, 7),
     status = c(3L, 1L, 2L, 3L, 0L, 3L),
-    arm = rep(c("a", "b"), each = 3),
+    arm = factor(rep(c("a", "b"), each = 3)),
     # Each arm/site stratum has a row that is not right censored; a stratum
     # with only right-censored rows makes survfit() warn.
     site = factor(c("s1", "s2", "s1", "s1", "s1", "s2"))
@@ -30,12 +30,12 @@ surv_strata_test_data <- function() {
   data.frame(
     time = c(5, 3, 8, 6, 2, 9, 4, 7),
     status = c(1, 0, 1, 1, 1, 0, 1, 1),
-    lbl = rep(c("x=1, y", "z"), 4),
+    lbl = factor(rep(c("x=1, y", "z"), 4)),
     site = factor(
       rep(c("site one", "s2"), each = 4),
       levels = c("s2", "site one")
     ),
-    arm = rep(c("a", "a", "long arm", "long arm"), 2)
+    arm = factor(rep(c("a", "a", "long arm", "long arm"), 2))
   )
 }
 
@@ -45,6 +45,6 @@ surv_left_test_data <- function() {
   data.frame(
     time = c(2, 3, 5, 6, 8, 4, 7, 1),
     status = c(1L, 0L, 1L, 0L, 1L, 1L, 0L, 1L),
-    arm = rep(c("a", "b"), 4)
+    arm = factor(rep(c("a", "b"), 4))
   )
 }
