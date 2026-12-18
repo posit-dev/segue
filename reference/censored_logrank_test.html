@@ -221,7 +221,8 @@ holds \(V\), so the z statistic can be computed from them.</p>
 
 <p>Only right-censored data are allowed: <code>event</code> is 0 for rows censored at
 <code>time</code> and 1 for rows with an event at <code>time</code>. The R code uses
-<code>Surv(time, event)</code>, and the SAS code uses <code>time*event(0)</code>, where <code>(0)</code>
+<code>Surv(time, event)</code>, and the SAS code uses <code>&amp;time*&amp;censor(0)</code>, where
+<code>&amp;time</code> and <code>&amp;censor</code> stand for the <code>time</code> and <code>event</code> columns and <code>(0)</code>
 gives the <code>event</code> value of censored rows.</p>
 </div>
 
@@ -256,7 +257,9 @@ Guide</em>. SAS Institute Inc., Cary, NC.</p>
     <div id="see-also">
     <h2>See also</h2>
     <div class="dont-index"><p><code><a href="tidy.censored_logrank_test.html">tidy.censored_logrank_test()</a></code>, <code><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">survival::Surv()</a></code>,
-<code><a href="https://rdrr.io/pkg/survival/man/survdiff.html" class="external-link">survival::survdiff()</a></code></p></div>
+<code><a href="https://rdrr.io/pkg/survival/man/survdiff.html" class="external-link">survival::survdiff()</a></code></p>
+<p>Other Censored Survival Outcomes:
+<code><a href="censored_survival_table.html">censored_survival_table()</a></code></p></div>
     </div>
 
     <div id="ref-examples">
@@ -296,8 +299,8 @@ Guide</em>. SAS Institute Inc., Cary, NC.</p>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">res_lesser</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Log-rank test (two-sided), reference: Control</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> No missing values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Log-rank test (two-sided), reference: Control</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> No missing values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 5</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   statistic   p.value parameter method        alternative</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      </span>
