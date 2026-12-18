@@ -5,9 +5,13 @@
 #' columns.
 #'
 #' The test compares all arms at once: with more than two arms, it tests whether
-#' any of the arms differ. With two arms, it compares the arm with the
-#' reference arm, and one-sided tests and `reference_level` can be used. The
-#' number of arms counts only the arms with complete rows.
+#' any of the arms differ. With two arms, it compares the second arm with the
+#' reference arm, and one-sided tests can be used. The number of arms counts
+#' only the arms with complete rows.
+#'
+#' As in \pkg{survival} (e.g. [survival::coxph()]), the reference arm is the
+#' first level of `group` (with complete rows). To use another reference arm,
+#' change the order of the levels, e.g. with [stats::relevel()].
 #'
 #' Only right-censored data are allowed.
 #'
@@ -17,24 +21,23 @@
 #' @param event One column of `data` with whole numbers for the event status:
 #'  0 for censored and 1 for an event. Uses
 #'  <[`tidy-select`][tidyselect::language]> to specify the value.
-#' @param group One factor column of `data` for the treatment arms. The order
-#'  of the levels sets the default reference arm. Uses <[`tidy-select`][tidyselect::language]> to specify the value.
+#' @param group One factor column of `data` for the treatment arms. The first
+#'  level is the reference arm. Uses
+#'  <[`tidy-select`][tidyselect::language]> to specify the value.
 #' @param data A data frame.
 #' @param ... Not currently used.
 #' @param strata Zero or more factor columns of `data` that
 #'   define the strata, e.g. `c(STRAT1, STRAT2)`. Uses
 #'   <[`tidy-select`][tidyselect::language]> to specify the values. The default
 #'   `NULL` gives an unstratified test.
-#' @param reference_level A single string: the level of `group` that the other
-#'   arms are compared against. The default `NULL` uses the first level of
-#'   `group` with complete rows. Only with two arms.
 #' @param alternative The alternative hypothesis, one of the following. The
 #'   one-sided alternatives can only be used with two arms.
-#'   - `"two_sided"`: the arm and the reference arm differ.
-#'   - `"lesser"`: the arm has fewer events than expected (O - E < 0), i.e. a
-#'     lower hazard than the reference arm under proportional hazards.
-#'   - `"greater"`: the arm has more events than expected (O - E > 0), i.e. a
-#'     higher hazard than the reference arm under proportional hazards.
+#'   - `"two_sided"`: the two arms differ.
+#'   - `"lesser"`: the second arm has fewer events than expected (O - E < 0),
+#'     i.e. a lower hazard than the reference arm under proportional hazards.
+#'   - `"greater"`: the second arm has more events than expected (O - E > 0),
+#'     i.e. a higher hazard than the reference arm under proportional
+#'     hazards.
 #' @param weights The weights for the event times, one of:
 #'   - `"log_rank"`: equal weights, the standard log-rank test
 #'     (`survdiff(rho = 0)`, SAS `TEST=LOGRANK`).
@@ -66,7 +69,7 @@
 #'     - `statistic`: for two-sided tests, the chi-square statistic of
 #'       [survival::survdiff()], which SAS also reports. For one-sided tests,
 #'       the z statistic: the observed minus the expected number of events
-#'       (with weights, if any) in the arm that isn't `reference_level`, summed
+#'       (with weights, if any) in the second arm, summed
 #'       over the strata, divided by its standard deviation. A negative value
 #'       means that the arm had fewer events than expected, i.e. a lower
 #'       hazard than the reference arm.
@@ -134,7 +137,6 @@ censored_logrank_test <- function(
   data,
   ...,
   strata = NULL,
-  reference_level = NULL,
   alternative = c("two_sided", "lesser", "greater"),
   weights = c("log_rank", "peto_peto"),
   na_rm = TRUE
@@ -164,12 +166,8 @@ censored_logrank_test <- function(
     check_factor_column(data[[col]], col, "strata")
   }
 
-  # A given reference arm must be one of the arms in the data. The default
-  # reference arm is chosen after missing values are removed.
+  # The reference arm is chosen after missing values are removed.
   arms_in_data <- levels(factor(data[[group_col]]))
-  if (!is.null(reference_level)) {
-    reference_level <- check_level(reference_level, factor(data[[group_col]]))
-  }
 
   # The analysis data has only the variables of the analysis, so that missing
   # values elsewhere in `data` don't remove rows.
@@ -189,12 +187,6 @@ censored_logrank_test <- function(
   group <- factor(analysis$.group)
 
   dropped_arms <- setdiff(arms_in_data, levels(group))
-  if (!is.null(reference_level) && reference_level %in% dropped_arms) {
-    cli::cli_abort(
-      "The reference arm {.val {reference_level}} has no rows without missing
-       values."
-    )
-  }
   if (length(dropped_arms) > 0) {
     cli::cli_warn(
       "{cli::qty(dropped_arms)}The arm{?s} {.val {dropped_arms}} {?has/have} no
@@ -208,9 +200,11 @@ censored_logrank_test <- function(
     )
   }
 
-  # With two arms, the test compares the arm with the reference arm, so it can
-  # be one-sided. With more arms, it tests whether any of the arms differ.
+  # With two arms, the test compares the second arm with the reference arm,
+  # the first level, so it can be one-sided. With more arms, it tests whether
+  # any of the arms differ.
   num_arms <- nlevels(group)
+  reference_level <- NULL
   if (num_arms > 2) {
     if (alternative != "two_sided") {
       cli::cli_abort(
@@ -218,13 +212,7 @@ censored_logrank_test <- function(
          {.val two_sided}, not {.val {alternative}}."
       )
     }
-    if (!is.null(reference_level)) {
-      cli::cli_abort(
-        "{.arg reference_level} can only be used with two arms, not
-         {num_arms}."
-      )
-    }
-  } else if (is.null(reference_level)) {
+  } else {
     reference_level <- levels(group)[1]
   }
 

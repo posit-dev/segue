@@ -131,7 +131,7 @@ test_that("censored_logrank_test() computes one-sided p-values from z", {
   expect_equal(greater$options$alternative, "greater")
 })
 
-test_that("censored_logrank_test() compares against `reference_level`", {
+test_that("censored_logrank_test() uses another reference arm after relevel()", {
   skip_if_not_installed("survival", "3.8-0")
   glioma <- glioma_data()
   res <- censored_logrank_test(
@@ -140,12 +140,12 @@ test_that("censored_logrank_test() compares against `reference_level`", {
     group = group,
     data = glioma,
   )
+  glioma$group <- stats::relevel(glioma$group, ref = "RIT")
   res_flipped <- censored_logrank_test(
     time,
     event = event,
     group = group,
-    data = glioma,
-    reference_level = "RIT"
+    data = glioma
   )
 
   expect_equal(tidy(res_flipped), tidy(res))
@@ -611,24 +611,6 @@ test_that("censored_logrank_test() uses the first arm with complete rows as the 
   expect_equal(unname(tidy(lesser)$statistic)^2, unname(tidy(res)$statistic))
 })
 
-test_that("censored_logrank_test() errors if the reference arm has no complete rows", {
-  skip_if_not_installed("survival", "3.8-0")
-  colon <- colon_data()
-  colon$sex[colon$rx == "Obs"] <- NA
-
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(
-      time,
-      event = status,
-      group = rx,
-      data = colon,
-      strata = sex,
-      reference_level = "Obs"
-    )
-  )
-})
-
 test_that("censored_logrank_test() returns NA if a test can't be computed", {
   skip_if_not_installed("survival", "3.8-0")
   no_events <- glioma_data()
@@ -854,16 +836,6 @@ test_that("censored_logrank_test() validates inputs", {
       event = event,
       group = group,
       data = glioma,
-      reference_level = "Placebo"
-    )
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(
-      time,
-      event = event,
-      group = group,
-      data = glioma,
       alternative = "two.sided"
     )
   )
@@ -889,7 +861,7 @@ test_that("censored_logrank_test() validates inputs", {
   )
 })
 
-test_that("censored_logrank_test() allows one-sided tests and `reference_level` only with two arms", {
+test_that("censored_logrank_test() allows one-sided tests only with two arms", {
   skip_if_not_installed("survival", "3.8-0")
   colon <- colon_data()
 
@@ -901,16 +873,6 @@ test_that("censored_logrank_test() allows one-sided tests and `reference_level` 
       group = rx,
       data = colon,
       alternative = "lesser"
-    )
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(
-      time,
-      event = status,
-      group = rx,
-      data = colon,
-      reference_level = "Obs"
     )
   )
 })

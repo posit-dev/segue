@@ -16,15 +16,6 @@
       Warning:
       The arm "Obs" has no rows without missing values and is left out of the analysis.
 
-# censored_logrank_test() errors if the reference arm has no complete rows
-
-    Code
-      censored_logrank_test(time, event = status, group = rx, data = colon, strata = sex,
-        reference_level = "Obs")
-    Condition
-      Error in `censored_logrank_test()`:
-      ! The reference arm "Obs" has no rows without missing values.
-
 # censored_logrank_test() returns NA if a test can't be computed
 
     Code
@@ -197,15 +188,6 @@
 
     Code
       censored_logrank_test(time, event = event, group = group, data = glioma,
-        reference_level = "Placebo")
-    Condition
-      Error in `censored_logrank_test()`:
-      ! Argument `reference_level` must be one of "Control" and "RIT".
-
----
-
-    Code
-      censored_logrank_test(time, event = event, group = group, data = glioma,
         alternative = "two.sided")
     Condition
       Error in `censored_logrank_test()`:
@@ -229,7 +211,7 @@
       Error in `censored_logrank_test()`:
       ! `na_rm` must be `TRUE` or `FALSE`, not the string "yes".
 
-# censored_logrank_test() allows one-sided tests and `reference_level` only with two arms
+# censored_logrank_test() allows one-sided tests only with two arms
 
     Code
       censored_logrank_test(time, event = status, group = rx, data = colon,
@@ -237,15 +219,6 @@
     Condition
       Error in `censored_logrank_test()`:
       ! With 3 arms, `alternative` must be "two_sided", not "lesser".
-
----
-
-    Code
-      censored_logrank_test(time, event = status, group = rx, data = colon,
-        reference_level = "Obs")
-    Condition
-      Error in `censored_logrank_test()`:
-      ! `reference_level` can only be used with two arms, not 3.
 
 # censored_logrank_test() print method
 

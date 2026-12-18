@@ -11,7 +11,6 @@ censored_logrank_test(
   data,
   ...,
   strata = NULL,
-  reference_level = NULL,
   alternative = c("two_sided", "lesser", "greater"),
   weights = c("log_rank", "peto_peto"),
   na_rm = TRUE
@@ -26,8 +25,9 @@ censoring, with non-negative, finite values. Uses
 0 for censored and 1 for an event. Uses
 <\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
 
-\item{group}{One factor column of \code{data} for the treatment arms. The order
-of the levels sets the default reference arm. Uses <\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
+\item{group}{One factor column of \code{data} for the treatment arms. The first
+level is the reference arm. Uses
+<\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
 
 \item{data}{A data frame.}
 
@@ -38,18 +38,15 @@ define the strata, e.g. \code{c(STRAT1, STRAT2)}. Uses
 <\code{\link[tidyselect:language]{tidy-select}}> to specify the values. The default
 \code{NULL} gives an unstratified test.}
 
-\item{reference_level}{A single string: the level of \code{group} that the other
-arms are compared against. The default \code{NULL} uses the first level of
-\code{group} with complete rows. Only with two arms.}
-
 \item{alternative}{The alternative hypothesis, one of the following. The
 one-sided alternatives can only be used with two arms.
 \itemize{
-\item \code{"two_sided"}: the arm and the reference arm differ.
-\item \code{"lesser"}: the arm has fewer events than expected (O - E < 0), i.e. a
-lower hazard than the reference arm under proportional hazards.
-\item \code{"greater"}: the arm has more events than expected (O - E > 0), i.e. a
-higher hazard than the reference arm under proportional hazards.
+\item \code{"two_sided"}: the two arms differ.
+\item \code{"lesser"}: the second arm has fewer events than expected (O - E < 0),
+i.e. a lower hazard than the reference arm under proportional hazards.
+\item \code{"greater"}: the second arm has more events than expected (O - E > 0),
+i.e. a higher hazard than the reference arm under proportional
+hazards.
 }}
 
 \item{weights}{The weights for the event times, one of:
@@ -83,7 +80,7 @@ An object with classes \code{"censored_logrank_test"} and
 \item \code{statistic}: for two-sided tests, the chi-square statistic of
 \code{\link[survival:survdiff]{survival::survdiff()}}, which SAS also reports. For one-sided tests,
 the z statistic: the observed minus the expected number of events
-(with weights, if any) in the arm that isn't \code{reference_level}, summed
+(with weights, if any) in the second arm, summed
 over the strata, divided by its standard deviation. A negative value
 means that the arm had fewer events than expected, i.e. a lower
 hazard than the reference arm.
@@ -105,9 +102,13 @@ columns.
 }
 \details{
 The test compares all arms at once: with more than two arms, it tests whether
-any of the arms differ. With two arms, it compares the arm with the
-reference arm, and one-sided tests and \code{reference_level} can be used. The
-number of arms counts only the arms with complete rows.
+any of the arms differ. With two arms, it compares the second arm with the
+reference arm, and one-sided tests can be used. The number of arms counts
+only the arms with complete rows.
+
+As in \pkg{survival} (e.g. \code{\link[survival:coxph]{survival::coxph()}}), the reference arm is the
+first level of \code{group} (with complete rows). To use another reference arm,
+change the order of the levels, e.g. with \code{\link[stats:relevel]{stats::relevel()}}.
 
 Only right-censored data are allowed.
 
@@ -147,10 +148,8 @@ events). This is what \code{survival::survdiff()} and \verb{Proc Lifetest} compu
 by default. Only arms with complete rows count: three arms of which one
 has only rows with missing values are two arms.
 
-With two arms, the test compares the arm with the reference arm.
-One-sided tests and \code{reference_level} can then be used, and
-\code{\link[=tidy]{tidy()}} reports the arms, \eqn{O - E}{O - E}, and its
-variance.
+With two arms, the test compares the second arm with the reference arm,
+the first level of \code{group}. One-sided tests can then be used.
 
 The \verb{DIFF=} and \verb{ADJUST=} options of the \code{STRATA} statement in
 \verb{Proc Lifetest} compare pairs of arms, using the statistics of the test
@@ -165,13 +164,13 @@ Two-sided tests report the chi-square statistic, as
 
 A one-sided test needs the direction of the difference, which the
 chi-square statistic doesn’t have. One-sided tests therefore use the z
-statistic of the arm, \eqn{(O - E) / \sqrt{V}}{(O - E) / sqrt(V)}, where
-\eqn{O - E}{O - E} is the observed minus the expected number of events
-(weighted, for weighted tests) and \eqn{V} its variance. \verb{Proc Lifetest}
-reports only two-sided tests. Its rank statistics (the \code{HomStats} ODS
-table) are \eqn{O - E}{O - E} for each arm, and their covariance matrix
-(e.g. the \code{LogrankHomCov} ODS table) holds \eqn{V}, so the z statistic
-can be computed from them.
+statistic of the second arm, \eqn{(O - E) / \sqrt{V}}{(O - E) /
+sqrt(V)}, where \eqn{O - E}{O - E} is the observed minus the expected
+number of events (weighted, for weighted tests) and \eqn{V} its
+variance. \verb{Proc Lifetest} reports only two-sided tests. Its rank
+statistics (the \code{HomStats} ODS table) are \eqn{O - E}{O - E} for each
+arm, and their covariance matrix (e.g. the \code{LogrankHomCov} ODS table)
+holds \eqn{V}, so the z statistic can be computed from them.
 }
 
 \subsection{Right-censored data}{

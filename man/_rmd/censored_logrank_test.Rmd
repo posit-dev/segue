@@ -13,7 +13,7 @@ SAS's `TEST=PETO` is a different test. Its weights come from a survival estimate
 
 With more than two arms, all arms are compared in one test: whether the survival of any arm differs. The statistic has a chi-square distribution with one degree of freedom less than the number of arms (with expected events). This is what `survival::survdiff()` and `Proc Lifetest` compute by default. Only arms with complete rows count: three arms of which one has only rows with missing values are two arms.
 
-With two arms, the test compares the arm with the reference arm. One-sided tests and `reference_level` can then be used, and [tidy()] reports the arms, \\eqn{O - E}{O - E}, and its variance.
+With two arms, the test compares the second arm with the reference arm, the first level of `group`. One-sided tests can then be used.
 
 The `DIFF=` and `ADJUST=` options of the `STRATA` statement in `Proc Lifetest` compare pairs of arms, using the statistics of the test of all arms. `censored_logrank_test()` doesn't compute these comparisons.
 
@@ -21,7 +21,7 @@ The `DIFF=` and `ADJUST=` options of the `STRATA` statement in `Proc Lifetest` c
 
 Two-sided tests report the chi-square statistic, as `survival::survdiff()` and `Proc Lifetest` do.
 
-A one-sided test needs the direction of the difference, which the chi-square statistic doesn't have. One-sided tests therefore use the z statistic of the arm, \\eqn{(O - E) / \\sqrt{V}}{(O - E) / sqrt(V)}, where \\eqn{O - E}{O - E} is the observed minus the expected number of events (weighted, for weighted tests) and \\eqn{V} its variance. `Proc Lifetest` reports only two-sided tests. Its rank statistics (the `HomStats` ODS table) are \\eqn{O - E}{O - E} for each arm, and their covariance matrix (e.g. the `LogrankHomCov` ODS table) holds \\eqn{V}, so the z statistic can be computed from them.
+A one-sided test needs the direction of the difference, which the chi-square statistic doesn't have. One-sided tests therefore use the z statistic of the second arm, \\eqn{(O - E) / \\sqrt{V}}{(O - E) / sqrt(V)}, where \\eqn{O - E}{O - E} is the observed minus the expected number of events (weighted, for weighted tests) and \\eqn{V} its variance. `Proc Lifetest` reports only two-sided tests. Its rank statistics (the `HomStats` ODS table) are \\eqn{O - E}{O - E} for each arm, and their covariance matrix (e.g. the `LogrankHomCov` ODS table) holds \\eqn{V}, so the z statistic can be computed from them.
 
 ## Right-censored data
 
