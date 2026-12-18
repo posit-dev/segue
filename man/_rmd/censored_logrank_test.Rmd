@@ -1,0 +1,32 @@
+## Weights: `"log_rank"` and `"peto_peto"`
+
+The log-rank test (Mantel 1966; named by Peto and Peto 1972) compares the observed number of events in each group with the number expected if all groups had the same survival, with equal weights for all event times. It is the most powerful rank test when the hazards are proportional.
+
+`weights = "peto_peto"` weights each event time by the Kaplan-Meier estimate of survival of all groups combined, just before that time. Early event times, when more patients are still event-free, count more. This is the G(1, 0) test of the Harrington and Fleming (1982) family:
+
+- In R, it is `survival::survdiff(rho = 1)`.
+- In SAS, it is `TEST=FLEMING(1,0)` in `Proc Lifetest`, which uses the same weights.
+
+SAS's `TEST=PETO` is a different test. Its weights come from a survival estimate with \\eqn{n + 1} instead of \\eqn{n} patients at risk in the denominator, and that includes the current event time. Its results are therefore close to, but not the same as, those of `weights = "peto_peto"`.
+
+## More than two groups
+
+With more than two groups, all groups are compared in one test: whether the survival of any group differs. The statistic has a chi-square distribution with one degree of freedom less than the number of groups (with expected events). This is what `survival::survdiff()` and `Proc Lifetest` compute by default. Only groups with complete rows count: three groups of which one has only rows with missing values are two groups.
+
+With two groups, the test compares the second group with the reference group, the first level of `group`. One-sided tests can then be used.
+
+The `DIFF=` and `ADJUST=` options of the `STRATA` statement in `Proc Lifetest` compare pairs of groups, using the statistics of the test of all groups. `censored_logrank_test()` doesn't compute these comparisons.
+
+## Two-sided and one-sided tests
+
+Two-sided tests report the chi-square statistic, as `survival::survdiff()` and `Proc Lifetest` do.
+
+A one-sided test needs the direction of the difference, which the chi-square statistic doesn't have. One-sided tests therefore use the z statistic of the second group, \\eqn{(O - E) / \\sqrt{V}}{(O - E) / sqrt(V)}, where \\eqn{O - E}{O - E} is the observed minus the expected number of events (weighted, for weighted tests) and \\eqn{V} its variance. `Proc Lifetest` reports only two-sided tests. Its rank statistics (the `HomStats` ODS table) are \\eqn{O - E}{O - E} for each group, and their covariance matrix (e.g. the `LogrankHomCov` ODS table) holds \\eqn{V}, so the z statistic can be computed from them.
+
+## Right-censored data
+
+Only right-censored data are allowed: `event` is 0 for rows censored at `time` and 1 for rows with an event at `time`. The R code uses `Surv(time, event)`, and the SAS code uses `time*event(0)`, where `(0)` gives the `event` value of censored rows.
+
+## Stratified tests
+
+With `strata`, \\eqn{O - E}{O - E} and its variance are computed within each stratum and then summed over the strata. `Proc Lifetest` does the same with `STRATA strata / GROUP=group`.

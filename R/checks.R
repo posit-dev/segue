@@ -99,13 +99,70 @@ check_whole_number_column <- function(x, col, arg, call = rlang::caller_env()) {
   invisible(NULL)
 }
 
-check_grouping_column <- function(x, col, arg, call = rlang::caller_env()) {
-  if (!is.factor(x) && !is.character(x)) {
+check_factor_column <- function(x, col, arg, call = rlang::caller_env()) {
+  if (!is.factor(x)) {
     cli::cli_abort(
-      "The {.arg {arg}} column {.field {col}} must be a factor or character
-       vector, not {.obj_type_friendly {x}}.",
+      "The {.arg {arg}} column {.field {col}} must be a factor, not
+       {.obj_type_friendly {x}}.",
       call = call
     )
   }
   invisible(NULL)
+}
+
+# Times to an event or to censoring: numeric, non-negative, and finite.
+check_time_column <- function(x, col, arg, call = rlang::caller_env()) {
+  check_numeric_column(x, col, arg, call = call)
+  if (any(x < 0, na.rm = TRUE)) {
+    cli::cli_abort(
+      "The {.arg {arg}} column {.field {col}} can't contain negative values.",
+      call = call
+    )
+  }
+  if (any(is.infinite(x))) {
+    cli::cli_abort(
+      "The {.arg {arg}} column {.field {col}} can't contain infinite values.",
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+# The event status of right-censored data: 0 for censored and 1 for an event.
+check_event_column <- function(x, col, arg, call = rlang::caller_env()) {
+  check_whole_number_column(x, col, arg, call = call)
+  bad <- unique(x[!is.na(x) & !x %in% c(0, 1)])
+  if (length(bad) > 0) {
+    cli::cli_abort(
+      c(
+        "The {.arg {arg}} column {.field {col}} must contain only 0 (censored)
+         and 1 (event).",
+        "x" = "It contains {.val {sort(bad)}}."
+      ),
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+# `labels` are the names of the columns of `data` for the columns of `x`.
+check_no_missing <- function(x, labels, call = rlang::caller_env()) {
+  num_missing <- purrr::map_int(x, \(col) sum(is.na(col)))
+  if (all(num_missing == 0)) {
+    return(invisible(NULL))
+  }
+  details <- purrr::map2_chr(
+    labels[num_missing > 0],
+    num_missing[num_missing > 0],
+    \(label, n) cli::format_inline("{.code {label}} has {n} missing value{?s}.")
+  )
+  cli::cli_abort(
+    c(
+      "The analysis variables can't contain missing values with
+       {.code na_rm = FALSE}.",
+      rlang::set_names(details, "x"),
+      "i" = "Use {.code na_rm = TRUE} to remove the rows with missing values."
+    ),
+    call = call
+  )
 }

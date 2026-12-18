@@ -95,11 +95,44 @@
       Error:
       ! The `x` column a must contain whole numbers.
 
+# check_factor_column() requires a factor
+
+    Code
+      check_factor_column("a", "a", "x")
+    Condition
+      Error:
+      ! The `x` column a must be a factor, not a string.
+
 ---
 
     Code
-      check_grouping_column(1, "a", "x")
+      check_factor_column(1, "a", "x")
     Condition
       Error:
-      ! The `x` column a must be a factor or character vector, not a number.
+      ! The `x` column a must be a factor, not a number.
+
+# check_time_column() and check_event_column() validate survival columns
+
+    Code
+      check_time_column(-1, "a", "x")
+    Condition
+      Error:
+      ! The `x` column a can't contain negative values.
+
+---
+
+    Code
+      check_time_column(Inf, "a", "x")
+    Condition
+      Error:
+      ! The `x` column a can't contain infinite values.
+
+---
+
+    Code
+      check_event_column(c(1, 2, 3, 2), "a", "x")
+    Condition
+      Error:
+      ! The `x` column a must contain only 0 (censored) and 1 (event).
+      x It contains 2 and 3.
 
