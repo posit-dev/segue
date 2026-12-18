@@ -9,15 +9,13 @@ The log-rank test (Mantel 1966; named by Peto and Peto 1972) compares the observ
 
 SAS's `TEST=PETO` is a different test. Its weights come from a survival estimate with \\eqn{n + 1} instead of \\eqn{n} patients at risk in the denominator, and that includes the current event time. Its results are therefore close to, but not the same as, those of `weights = "peto_peto"`.
 
-## More than two arms: `"global"` and `"pairwise"`
+## More than two arms
 
-With `method = "global"` (the default), all arms are compared in one test: whether the survival of any arm differs. The statistic has a chi-square distribution with one degree of freedom less than the number of arms (with expected events). This is what `survival::survdiff()` and `Proc Lifetest` compute by default.
+With more than two arms, all arms are compared in one test: whether the survival of any arm differs. The statistic has a chi-square distribution with one degree of freedom less than the number of arms (with expected events). This is what `survival::survdiff()` and `Proc Lifetest` compute by default. Only arms with complete rows count: three arms of which one has only rows with missing values are two arms.
 
-With `method = "pairwise"`, each arm is compared with the reference arm in a separate two-arm test, on only the rows of those two arms. Patients of the other arms aren't in the risk sets. The equivalent SAS code is one `Proc Lifetest` per comparison, with a `WHERE` statement that keeps the two arms, as [translate()] shows. The p-values are not adjusted for multiple comparisons, so that the multiplicity adjustment of the statistical analysis plan can be applied to them.
+With two arms, the test compares the arm with the reference arm. One-sided tests and `reference_level` can then be used, and [tidy()] reports the arms, \\eqn{O - E}{O - E}, and its variance.
 
-With two arms, both methods run the same test, of the arm against the reference arm, so `method` is always `"global"`. One-sided tests and `reference_level` can then be used, and [tidy()] reports the arms, \\eqn{O - E}{O - E}, and its variance. Only arms with complete rows count: three arms of which one has only rows with missing values are two arms.
-
-The `DIFF=` and `ADJUST=` options of the `STRATA` statement in `Proc Lifetest` compare pairs of arms in a different way. They use the statistics of the global test of all arms, so the risk sets include the patients of all arms, and their p-values differ from those of `method = "pairwise"`.
+The `DIFF=` and `ADJUST=` options of the `STRATA` statement in `Proc Lifetest` compare pairs of arms, using the statistics of the test of all arms. `censored_logrank_test()` doesn't compute these comparisons.
 
 ## Two-sided and one-sided tests
 

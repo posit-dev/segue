@@ -18,13 +18,7 @@
 
   - unstrat:     adtte, TRT01P
   - strat:       adtte, TRT01P, strata STRAT1 STRAT2
-  - arm3_low:    adtte3, Control vs. Low dose, strata STRAT1
-  - arm3_high:   adtte3, Control vs. High dose, strata STRAT1
   - arm3_global: adtte3, all three arms, strata STRAT1
-
-  arm3_low and arm3_high use only the rows of the two arms, as
-  method = "pairwise" does. arm3_global tests all arms at once, as
-  method = "global" does.
 
   Each case runs these tests:
 
@@ -53,7 +47,7 @@
 */
 
 %let dir = /path/to/segue/tests/testthat/fixtures/censored-logrank;
-%let program_version = 2026-12-14.2;
+%let program_version = 2026-12-18.1;
 
 options dlcreatedir;
 ods trace on;
@@ -72,7 +66,7 @@ data adtte3;
 run;
 
 /* `strata` is the STRATA statement up to and including its slash. */
-%macro run_lifetest(case, data, strata, where);
+%macro run_lifetest(case, data, strata);
   ods output
     HomTests=out.tests_&case
     HomStats=out.stats_&case
@@ -83,27 +77,12 @@ run;
   proc lifetest data=&data notable plots=none;
     time AVAL*CNSR(1, 2);
     strata &strata test=(logrank fleming(1,0) peto wilcoxon);
-    %if %length(&where) > 0 %then %do;
-      where &where;
-    %end;
   run;
 %mend run_lifetest;
 
-%run_lifetest(unstrat, adtte, %str(TRT01P /), );
-%run_lifetest(strat, adtte, %str(STRAT1 STRAT2 / group=TRT01P), );
-%run_lifetest(
-  arm3_low,
-  adtte3,
-  %str(STRAT1 / group=TRT01P),
-  %str(TRT01P in ("Control", "Low dose"))
-);
-%run_lifetest(
-  arm3_high,
-  adtte3,
-  %str(STRAT1 / group=TRT01P),
-  %str(TRT01P in ("Control", "High dose"))
-);
-%run_lifetest(arm3_global, adtte3, %str(STRAT1 / group=TRT01P), );
+%run_lifetest(unstrat, adtte, %str(TRT01P /));
+%run_lifetest(strat, adtte, %str(STRAT1 STRAT2 / group=TRT01P));
+%run_lifetest(arm3_global, adtte3, %str(STRAT1 / group=TRT01P));
 
 data out.session;
   length program_version $20 sysvlong $80;

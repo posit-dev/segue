@@ -209,60 +209,7 @@ test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
   )
 })
 
-test_that("censored_logrank_test() compares each arm against the reference", {
-  skip_if_not_installed("survival", "3.8-0")
-  trial3 <- simulate_trial3()
-  res <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial3,
-    strata = STRAT1,
-    method = "pairwise"
-  )
-  fit_low <- survival::survdiff(
-    survival::Surv(AVAL, EVENT) ~ TRT01P + survival::strata(STRAT1),
-    data = trial3[trial3$TRT01P %in% c("Control", "Low dose"), ]
-  )
-  fit_high <- survival::survdiff(
-    survival::Surv(AVAL, EVENT) ~ TRT01P + survival::strata(STRAT1),
-    data = trial3[trial3$TRT01P %in% c("Control", "High dose"), ]
-  )
-
-  expect_equal(tidy(res)$group1, c("Low dose", "High dose"))
-  expect_equal(tidy(res)$group2, c("Control", "Control"))
-  expect_equal(
-    tidy(res)$o_minus_e,
-    c(
-      sum(fit_low$obs[2, ] - fit_low$exp[2, ]),
-      sum(fit_high$obs[2, ] - fit_high$exp[2, ])
-    )
-  )
-  expect_equal(
-    tidy(res)$p.value,
-    c(fit_low$pvalue, fit_high$pvalue)
-  )
-  expect_length(res$results, 2)
-  expect_equal(
-    res$code$r,
-    list(
-      quote(survival::survdiff(
-        Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1),
-        data = data,
-        subset = TRT01P %in% c("Control", "Low dose"),
-        rho = 0
-      )),
-      quote(survival::survdiff(
-        Surv(AVAL, EVENT) ~ TRT01P + strata(STRAT1),
-        data = data,
-        subset = TRT01P %in% c("Control", "High dose"),
-        rho = 0
-      ))
-    )
-  )
-})
-
-test_that("censored_logrank_test() runs a global test of all arms", {
+test_that("censored_logrank_test() runs one test of all arms", {
   skip_if_not_installed("survival", "3.8-0")
   trial3 <- simulate_trial3()
   res <- censored_logrank_test(
@@ -286,7 +233,6 @@ test_that("censored_logrank_test() runs a global test of all arms", {
   expect_equal(tidy(res)$parameter, 2)
   expect_equal(tidy(res)$p.value, fit$pvalue)
   expect_length(res$results, 1)
-  expect_equal(res$options$method, "global")
   expect_null(res$options$reference_level)
   expect_equal(
     res$code$r,
@@ -335,27 +281,6 @@ test_that("alt_tidy_survdiff() gives one row for the chi-square test", {
   )
 })
 
-test_that("censored_logrank_test() gives the same p-value for both methods with two arms", {
-  skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
-  pairwise <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial,
-    method = "pairwise"
-  )
-  global <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial
-  )
-
-  expect_equal(tidy(global)$p.value, tidy(pairwise)$p.value)
-  expect_equal(tidy(global)$parameter, 1)
-})
-
 test_that("censored_logrank_test() uses the first factor level as the reference", {
   skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
@@ -372,30 +297,6 @@ test_that("censored_logrank_test() uses the first factor level as the reference"
   expect_equal(res$options$reference_level, "Experimental")
 })
 
-test_that("censored_logrank_test() handles a reference arm that isn't first", {
-  skip_if_not_installed("survival", "3.8-0")
-  trial3 <- simulate_trial3()
-  res <- censored_logrank_test(
-    AVAL,
-    event = EVENT,
-    group = TRT01P,
-    data = trial3,
-    method = "pairwise",
-    reference_level = "Low dose"
-  )
-  fit_control <- survival::survdiff(
-    survival::Surv(AVAL, EVENT) ~ TRT01P,
-    data = trial3[trial3$TRT01P %in% c("Control", "Low dose"), ]
-  )
-
-  expect_equal(tidy(res)$group1, c("Control", "High dose"))
-  expect_equal(
-    tidy(res)$o_minus_e[1],
-    fit_control$obs[1] - fit_control$exp[1]
-  )
-  expect_equal(tidy(res)$p.value[1], fit_control$pvalue)
-})
-
 test_that("censored_logrank_test() returns a segue object", {
   skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
@@ -410,7 +311,6 @@ test_that("censored_logrank_test() returns a segue object", {
   expect_equal(
     res$options,
     list(
-      method = "global",
       alternative = "two_sided",
       weights = "log_rank",
       reference_level = "Control",
@@ -491,8 +391,7 @@ test_that("censored_logrank_test() warns about arms without complete rows", {
       event = EVENT,
       group = TRT01P,
       data = trial3,
-      strata = STRAT1,
-      method = "pairwise"
+      strata = STRAT1
     )
   )
   expect_equal(tidy(res)$group1, "Low dose")
@@ -519,11 +418,9 @@ test_that("censored_logrank_test() uses the first arm with complete rows as the 
       event = EVENT,
       group = TRT01P,
       data = trial3,
-      strata = STRAT1,
-      method = "pairwise"
+      strata = STRAT1
     )
   )
-  expect_equal(res$options$method, "global")
   expect_equal(res$options$reference_level, "Low dose")
   expect_equal(tidy(res)$group1, "High dose")
   expect_equal(tidy(res)$group2, "Low dose")
@@ -553,7 +450,6 @@ test_that("censored_logrank_test() errors if the reference arm has no complete r
       group = TRT01P,
       data = trial3,
       strata = STRAT1,
-      method = "pairwise",
       reference_level = "Control"
     )
   )
@@ -814,22 +710,12 @@ test_that("censored_logrank_test() validates inputs", {
       event = EVENT,
       group = TRT01P,
       data = trial,
-      method = "all"
-    )
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial,
       na_rm = "yes"
     )
   )
 })
 
-test_that("censored_logrank_test() needs `method = \"pairwise\"` for one-sided tests and `reference_level` with more than two arms", {
+test_that("censored_logrank_test() allows one-sided tests and `reference_level` only with two arms", {
   skip_if_not_installed("survival", "3.8-0")
   trial3 <- simulate_trial3()
 
@@ -853,41 +739,6 @@ test_that("censored_logrank_test() needs `method = \"pairwise\"` for one-sided t
       reference_level = "Control"
     )
   )
-})
-
-test_that("censored_logrank_test() with two arms gives the same result for both methods", {
-  skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
-  args <- list(
-    alternative = c("two_sided", "lesser", "greater", "two_sided"),
-    reference_level = list(NULL, NULL, "Experimental", "Experimental")
-  )
-
-  for (i in seq_along(args$alternative)) {
-    global <- censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial,
-      alternative = args$alternative[i],
-      reference_level = args$reference_level[[i]]
-    )
-    pairwise <- censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial,
-      method = "pairwise",
-      alternative = args$alternative[i],
-      reference_level = args$reference_level[[i]]
-    )
-    expect_identical(global, pairwise)
-    expect_equal(global$options$method, "global")
-    expect_contains(
-      names(tidy(global)),
-      c("group1", "group2", "o_minus_e", "variance")
-    )
-  }
 })
 
 test_that("censored_logrank_test() print method", {
@@ -917,7 +768,7 @@ test_that("censored_logrank_test() print method", {
   )
 })
 
-test_that("censored_logrank_test() print method for the global test", {
+test_that("censored_logrank_test() print method for more than two arms", {
   skip_if_not_installed("survival", "3.8-0")
   trial3 <- simulate_trial3()
   expect_snapshot(
@@ -953,16 +804,6 @@ test_that("censored_logrank_test() shows R and SAS code", {
   )
 
   trial3 <- simulate_trial3()
-  expect_snapshot(
-    translate(censored_logrank_test(
-      AVAL,
-      event = EVENT,
-      group = TRT01P,
-      data = trial3,
-      strata = STRAT1,
-      method = "pairwise"
-    ))
-  )
   expect_snapshot(
     translate(censored_logrank_test(
       AVAL,

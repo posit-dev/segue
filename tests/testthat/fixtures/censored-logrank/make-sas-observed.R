@@ -23,7 +23,7 @@
 library(haven)
 
 dir <- file.path("tests", "testthat", "fixtures", "censored-logrank")
-cases <- c("unstrat", "strat", "arm3_low", "arm3_high", "arm3_global")
+cases <- c("unstrat", "strat", "arm3_global")
 
 read_results <- function(name) {
   dat <- read_sas(file.path(dir, "sas-output", paste0(name, ".sas7bdat")))
@@ -31,7 +31,7 @@ read_results <- function(name) {
 }
 
 session <- read_results("session")
-stopifnot(session$program_version == "2026-12-14.2")
+stopifnot(session$program_version == "2026-12-18.1")
 
 read_tests <- function(case) {
   tests <- read_results(paste0("tests_", case))
