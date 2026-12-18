@@ -23,9 +23,9 @@ Imports:
     cli,
     purrr,
     rlang (>= 1.2.0),
-    tibble,
     tidyselect
 Suggests: 
+    dplyr,
     haven (>= 2.6.0),
     modeldata,
     spelling,

@@ -76,26 +76,23 @@ An object with classes \code{"censored_logrank_test"} and
 \itemize{
 \item \code{code}: contains code in R and SAS for \code{\link[=translate]{translate()}}.
 \item \code{results}: a list with one element, the \code{\link[survival:survdiff]{survival::survdiff()}} result.
-\code{\link[=tidy]{tidy()}} turns it into a tibble with one row and the columns:
+\code{\link[=tidy]{tidy()}} turns it into a tibble with one row and the same columns as
+\code{\link[broom:tidy]{broom::tidy()}} gives for tests from \pkg{stats} (see
+\code{\link[broom:tidy.htest]{broom::tidy.htest()}}), without the estimate and confidence interval:
 \itemize{
-\item \code{group1}, \code{group2} (only with two arms): the arm and the reference
-arm it is compared with.
-\item \code{o_minus_e} (only with two arms): the
-observed minus the expected number of events (with weights, if any) in
-the arm \code{group1}, summed over the strata. A negative value means that
-the arm had fewer events than expected, i.e. a lower hazard than the
-reference arm.
-\item \code{variance} (only with two arms): the
-variance of \code{o_minus_e}.
 \item \code{statistic}: for two-sided tests, the chi-square statistic of
 \code{\link[survival:survdiff]{survival::survdiff()}}, which SAS also reports. For one-sided tests,
-the z statistic \code{o_minus_e / sqrt(variance)}, which keeps the
-direction that \code{alternative} tests.
+the z statistic: the observed minus the expected number of events
+(with weights, if any) in the arm that isn't \code{reference_level}, summed
+over the strata, divided by its standard deviation. A negative value
+means that the arm had fewer events than expected, i.e. a lower
+hazard than the reference arm.
+\item \code{p.value}: the p-value for \code{alternative}.
 \item \code{parameter} (only for two-sided tests): the degrees of freedom of the
 chi-square statistic.
-\item \code{p.value}: the p-value for \code{alternative}.
 \item \code{method}: the name of the test, e.g. \code{"Stratified log-rank test"}.
-\item \code{alternative}: the alternative hypothesis.
+\item \code{alternative}: the alternative hypothesis, with the values of
+\pkg{stats}: \code{"two.sided"}, \code{"less"}, or \code{"greater"}.
 }
 \item \code{data_characteristics}: characteristics of the data.
 \item \code{options}: records options that were used by the function.

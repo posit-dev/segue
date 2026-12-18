@@ -60,25 +60,22 @@
 #'   `"segue_object"` with elements
 #'   - `code`: contains code in R and SAS for [translate()].
 #'   - `results`: a list with one element, the [survival::survdiff()] result.
-#'     [tidy()] turns it into a tibble with one row and the columns:
-#'     - `group1`, `group2` (only with two arms): the arm and the reference
-#'       arm it is compared with.
-#'     - `o_minus_e` (only with two arms): the
-#'       observed minus the expected number of events (with weights, if any) in
-#'       the arm `group1`, summed over the strata. A negative value means that
-#'       the arm had fewer events than expected, i.e. a lower hazard than the
-#'       reference arm.
-#'     - `variance` (only with two arms): the
-#'       variance of `o_minus_e`.
+#'     [tidy()] turns it into a tibble with one row and the same columns as
+#'     [broom::tidy()] gives for tests from \pkg{stats} (see
+#'     [broom::tidy.htest()]), without the estimate and confidence interval:
 #'     - `statistic`: for two-sided tests, the chi-square statistic of
 #'       [survival::survdiff()], which SAS also reports. For one-sided tests,
-#'       the z statistic `o_minus_e / sqrt(variance)`, which keeps the
-#'       direction that `alternative` tests.
+#'       the z statistic: the observed minus the expected number of events
+#'       (with weights, if any) in the arm that isn't `reference_level`, summed
+#'       over the strata, divided by its standard deviation. A negative value
+#'       means that the arm had fewer events than expected, i.e. a lower
+#'       hazard than the reference arm.
+#'     - `p.value`: the p-value for `alternative`.
 #'     - `parameter` (only for two-sided tests): the degrees of freedom of the
 #'       chi-square statistic.
-#'     - `p.value`: the p-value for `alternative`.
 #'     - `method`: the name of the test, e.g. `"Stratified log-rank test"`.
-#'     - `alternative`: the alternative hypothesis.
+#'     - `alternative`: the alternative hypothesis, with the values of
+#'       \pkg{stats}: `"two.sided"`, `"less"`, or `"greater"`.
 #'   - `data_characteristics`: characteristics of the data.
 #'   - `options`: records options that were used by the function.
 #' @seealso [survival::Surv()], [survival::survdiff()]
@@ -307,11 +304,12 @@ censored_logrank_test <- function(
 #' @export
 tidy.censored_logrank_test <- function(x, ...) {
   options <- x$options
-  # Only the test of more than two arms has no reference arm.
-  if (is.null(options$reference_level)) {
-    return(alt_tidy_survdiff(x$results[[1]], logrank_label(options)))
+  method <- logrank_label(options)
+  # One-sided tests are only possible with two arms.
+  if (options$alternative == "two_sided") {
+    return(alt_tidy_survdiff(x$results[[1]], method))
   }
-  logrank_two_arm_test(x$results[[1]], options)
+  broom::tidy(logrank_z_htest(x$results[[1]], options, method))
 }
 
 # The test can't be computed if no events happened while at least two arms
@@ -320,34 +318,55 @@ can_compute_logrank <- function(fit) {
   any(diag(as.matrix(fit$var)) > 0)
 }
 
-# The chi-square test of a `survdiff()` fit, as `survdiff()` and SAS report it,
-# with the degrees of freedom of `print.survdiff()`: the number of arms with
-# expected events, minus 1. Unlike `broom::tidy()` for `survdiff` objects, which
-# gives one row per arm, this gives one row for the test. `method` is the name
-# of the test; the chi-square test is always two-sided.
-alt_tidy_survdiff <- function(fit, method) {
+# The test of a `survdiff()` fit as an `htest` object, so that `broom::tidy()`
+# gives the same columns as for other tests. This follows `print.survdiff()`:
+# - With one group (the one-sample test against expected survival, from
+#   `offset()` in the formula), the test is the z statistic
+#   sign(E - O) * sqrt(chi-square), which is positive if fewer events happened
+#   than expected. Its two-sided p-value is that of the chi-square statistic
+#   with 1 degree of freedom, so the htest has no `parameter`.
+# - With more groups, the test is the chi-square statistic, with the number of
+#   groups with expected events, minus 1, as the degrees of freedom.
+# Both tests are two-sided.
+survdiff_htest <- function(fit, method) {
+  one_group <- length(fit$n) == 1
   statistic <- NA_real_
-  parameter <- NA_real_
   p_value <- NA_real_
+  df <- NA_real_
   if (can_compute_logrank(fit)) {
     statistic <- fit$chisq
-    parameter <- sum(rowSums(as.matrix(fit$exp)) > 0) - 1
-    p_value <- fit$pvalue
+    df <- 1
+    if (!one_group) {
+      df <- sum(rowSums(as.matrix(fit$exp)) > 0) - 1
+    }
+    p_value <- stats::pchisq(statistic, df = df, lower.tail = FALSE)
   }
-  tibble::tibble(
-    statistic = statistic,
-    parameter = parameter,
+  test <- list(
+    statistic = c("chi-squared" = statistic),
+    parameter = c(df = df),
     p.value = p_value,
     method = method,
-    alternative = "two_sided"
+    alternative = "two.sided"
   )
+  if (one_group) {
+    z <- sign(sum(fit$exp) - sum(fit$obs)) * sqrt(statistic)
+    test$statistic <- c(z = z)
+    test$parameter <- NULL
+  }
+  structure(test, class = "htest")
 }
 
-# The test of a `survdiff()` fit of two arms: the arm (`group1`) against the
-# reference arm (`group2`). Two-sided tests use the chi-square statistic.
-# One-sided tests need the direction, so they use z = (O - E) / sqrt(V) of the
-# arm, which is negative if the arm had fewer events than expected.
-logrank_two_arm_test <- function(fit, options) {
+# Unlike `broom::tidy()` for `survdiff` objects, which gives one row per group,
+# this gives one row for the test, with the columns of `broom::tidy()` for
+# `htest` objects.
+alt_tidy_survdiff <- function(fit, method) {
+  broom::tidy(survdiff_htest(fit, method))
+}
+
+# The one-sided test of a `survdiff()` fit of two arms: the arm against the
+# reference arm. It needs the direction, so it uses z = (O - E) / sqrt(V) of
+# the arm, which is negative if the arm had fewer events than expected.
+logrank_z_htest <- function(fit, options, method) {
   # `survdiff()` names the arms `.group=<level>`, after the column of the
   # analysis data.
   arms <- sub("^\\.group=", "", names(fit$n))
@@ -356,28 +375,23 @@ logrank_two_arm_test <- function(fit, options) {
   o_minus_e <- rowSums(as.matrix(fit$obs - fit$exp))[k]
   variance <- fit$var[k, k]
 
-  if (options$alternative == "two_sided") {
-    test <- alt_tidy_survdiff(fit, logrank_label(options))
-  } else {
-    z <- if (variance > 0) o_minus_e / sqrt(variance) else NA_real_
-    p_value <- switch(
-      options$alternative,
-      lesser = stats::pnorm(z),
-      greater = stats::pnorm(z, lower.tail = FALSE)
-    )
-    test <- tibble::tibble(
-      statistic = z,
-      p.value = p_value,
-      method = logrank_label(options),
-      alternative = options$alternative
-    )
+  z <- NA_real_
+  if (variance > 0) {
+    z <- unname(o_minus_e / sqrt(variance))
   }
-  tibble::tibble(
-    group1 = arms[k],
-    group2 = options$reference_level,
-    o_minus_e = o_minus_e,
-    variance = variance,
-    test
+  p_value <- switch(
+    options$alternative,
+    lesser = stats::pnorm(z),
+    greater = stats::pnorm(z, lower.tail = FALSE)
+  )
+  structure(
+    list(
+      statistic = c(z = z),
+      p.value = p_value,
+      method = method,
+      alternative = convert_alternative(options$alternative)
+    ),
+    class = "htest"
   )
 }
 
