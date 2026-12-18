@@ -162,6 +162,15 @@ test_that("strata_to_columns() removes padding from factors", {
   expect_setequal(as.character(res$site), c("s2", "site one"))
 })
 
+test_that("strata_to_columns() keeps character strata columns as character", {
+  ptype <- data.frame(site = character(0))
+  tidy_res <- dplyr::tibble(strata = c("site=s2", "site=site one"), N = 1:2)
+
+  res <- strata_to_columns(tidy_res, ptype, "site")
+  expect_equal(res$site, c("s2", "site one"))
+  expect_equal(res$N, 1:2)
+})
+
 test_that("strata_to_columns() passes through results without strata", {
   skip_if_not_installed("survival")
   ptype <- surv_strata_test_data()[0, ]
