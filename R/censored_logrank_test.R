@@ -7,8 +7,12 @@
 #' With more than two arms, the default `method = "global"` tests whether any
 #' of the arms differ, in one test of all arms. `method = "pairwise"` compares
 #' each arm with the reference arm in a separate test that uses only the rows of
-#' those two arms. The p-values are not adjusted for multiple comparisons. With
-#' two arms, both methods give the same test.
+#' those two arms. The p-values are not adjusted for multiple comparisons.
+#'
+#' With two arms, both methods give the same test of the arm against the
+#' reference arm, so the method is always `"global"`, and one-sided tests and
+#' `reference_level` can be used with it. The number of arms counts only the
+#' arms with complete rows.
 #'
 #' Only right-censored data are allowed.
 #'
@@ -26,16 +30,18 @@
 #'   define the strata, e.g. `c(STRAT1, STRAT2)`. Uses
 #'   <[`tidy-select`][tidyselect::language]> to specify the values. The default
 #'   `NULL` gives an unstratified test.
-#' @param method How to compare more than two arms, one of:
+#' @param method How to compare more than two arms (with two arms, it is always
+#'   `"global"`), one of:
 #'   - `"global"` (the default): all arms in one test.
 #'   - `"pairwise"`: each arm against the reference arm, in a separate test of
 #'     the rows of those two arms.
 #' @param reference_level A single string: the level of `group` that the other
 #'   arms are compared against. The default `NULL` uses the first level of
-#'   `group` that has rows. Only
-#'   for `method = "pairwise"`.
-#' @param alternative The alternative hypothesis, one of the following. The
-#'   one-sided alternatives need `method = "pairwise"`.
+#'   `group` with complete rows. With more than two arms, only for
+#'   `method = "pairwise"`.
+#' @param alternative The alternative hypothesis, one of the following. With
+#'   more than two arms, the one-sided alternatives need
+#'   `method = "pairwise"`.
 #'   - `"two_sided"`: the arm and the reference arm differ.
 #'   - `"lesser"`: the arm has fewer events than expected (O - E < 0), i.e. a
 #'     lower hazard than the reference arm under proportional hazards.
@@ -68,14 +74,15 @@
 #'   - `results`: a list with the [survival::survdiff()] result of each test.
 #'     [tidy()] turns them into a tibble with one row per test and the
 #'     columns:
-#'     - `group1`, `group2` (only for `method = "pairwise"`): the arm and the
-#'       reference arm it is compared with.
-#'     - `o_minus_e` (only for `method = "pairwise"`): the observed minus the
-#'       expected number of events (with weights, if any) in the arm `group1`,
-#'       summed over the strata. A negative value means that the arm had fewer
-#'       events than expected, i.e. a lower hazard than the reference arm.
-#'     - `variance` (only for `method = "pairwise"`): the variance of
-#'       `o_minus_e`.
+#'     - `group1`, `group2` (not for the global test of more than two arms):
+#'       the arm and the reference arm it is compared with.
+#'     - `o_minus_e` (not for the global test of more than two arms): the
+#'       observed minus the expected number of events (with weights, if any) in
+#'       the arm `group1`, summed over the strata. A negative value means that
+#'       the arm had fewer events than expected, i.e. a lower hazard than the
+#'       reference arm.
+#'     - `variance` (not for the global test of more than two arms): the
+#'       variance of `o_minus_e`.
 #'     - `statistic`: for two-sided tests, the chi-square statistic of
 #'       [survival::survdiff()], which SAS also reports. For one-sided tests,
 #'       the z statistic `o_minus_e / sqrt(variance)`, which keeps the
@@ -125,18 +132,6 @@ censored_logrank_test <- function(
   rlang::check_data_frame(data)
   method <- rlang::arg_match(method)
   alternative <- rlang::arg_match(alternative)
-  if (method == "global" && alternative != "two_sided") {
-    cli::cli_abort(
-      "{.code method = \"global\"} needs {.code alternative = \"two_sided\"},
-       not {.val {alternative}}."
-    )
-  }
-  if (method == "global" && !is.null(reference_level)) {
-    cli::cli_abort(
-      "{.arg reference_level} can't be used with {.code method = \"global\"},
-       which tests all arms at once."
-    )
-  }
   weights <- rlang::arg_match(weights)
   rho <- switch(weights, log_rank = 0, peto_peto = 1)
   rlang::check_bool(na_rm)
@@ -158,10 +153,10 @@ censored_logrank_test <- function(
     check_factor_column(data[[col]], col, "strata")
   }
 
-  # The reference arm comes from the arms in the data, so that missing values
-  # can't change it.
+  # A given reference arm must be one of the arms in the data. The default
+  # reference arm is chosen after missing values are removed.
   arms_in_data <- levels(factor(data[[group_col]]))
-  if (method == "pairwise") {
+  if (!is.null(reference_level)) {
     reference_level <- check_level(reference_level, factor(data[[group_col]]))
   }
 
@@ -200,6 +195,38 @@ censored_logrank_test <- function(
       "{.arg group} must have at least two groups with complete data, not
        {nlevels(group)}."
     )
+  }
+
+  # With two arms, the global test is the test of the arm against the reference
+  # arm, so the method doesn't matter: it is always "global", and one-sided
+  # tests and `reference_level` work. With more arms, they need pairwise tests.
+  num_arms <- nlevels(group)
+  if (num_arms == 2) {
+    method <- "global"
+  }
+  if (method == "global" && num_arms > 2) {
+    if (alternative != "two_sided") {
+      cli::cli_abort(
+        c(
+          "{.code method = \"global\"} with {num_arms} arms needs
+           {.code alternative = \"two_sided\"}, not {.val {alternative}}.",
+          "i" = "Use {.code method = \"pairwise\"} for one-sided tests."
+        )
+      )
+    }
+    if (!is.null(reference_level)) {
+      cli::cli_abort(
+        c(
+          "{.arg reference_level} can't be used with
+           {.code method = \"global\"} and {num_arms} arms, which tests all
+           arms at once.",
+          "i" = "Use {.code method = \"pairwise\"} to compare each arm with
+                 {.arg reference_level}."
+        )
+      )
+    }
+  } else if (is.null(reference_level)) {
+    reference_level <- levels(group)[1]
   }
 
   # ----------------------------------------------------------------------------
@@ -340,7 +367,8 @@ censored_logrank_test <- function(
 #' @export
 tidy.censored_logrank_test <- function(x, ...) {
   options <- x$options
-  if (options$method == "global") {
+  # Only the global test of more than two arms has no reference arm.
+  if (is.null(options$reference_level)) {
     return(alt_tidy_survdiff(x$results[[1]], logrank_label(options)))
   }
   tests <- purrr::map(x$results, \(fit) logrank_pairwise_test(fit, options))
@@ -440,16 +468,17 @@ print.censored_logrank_test <- function(x, ...) {
     lesser = "one-sided, lesser",
     greater = "one-sided, greater"
   )
-  details <- paste(
-    c(
-      if (x$options$method == "global") "global",
-      if (length(x$options$strata) > 0) "stratified",
-      sides
-    ),
-    collapse = ", "
-  )
-  reference <- if (x$options$method == "pairwise") {
-    paste0(", reference: ", x$options$reference_level)
+  details <- sides
+  if (length(x$options$strata) > 0) {
+    details <- c("stratified", details)
+  }
+  if (x$options$method == "global") {
+    details <- c("global", details)
+  }
+  details <- paste(details, collapse = ", ")
+  reference <- ""
+  if (!is.null(x$options$reference_level)) {
+    reference <- paste0(", reference: ", x$options$reference_level)
   }
   cli::cli_inform("{test} ({details}){reference}")
   report_missing_simple(x)

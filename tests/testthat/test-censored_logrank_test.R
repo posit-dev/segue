@@ -6,7 +6,6 @@ test_that("censored_logrank_test() matches survdiff() for two arms", {
     event = EVENT,
     group = TRT01P,
     data = trial,
-    method = "pairwise"
   )
   fit <- survival::survdiff(
     survival::Surv(AVAL, EVENT) ~ TRT01P,
@@ -48,7 +47,6 @@ test_that("censored_logrank_test() matches survdiff() with strata", {
     group = TRT01P,
     data = trial,
     strata = c(STRAT1, STRAT2),
-    method = "pairwise"
   )
   fit <- survival::survdiff(
     survival::Surv(AVAL, EVENT) ~ TRT01P +
@@ -107,14 +105,12 @@ test_that("censored_logrank_test() computes one-sided p-values from z", {
     event = EVENT,
     group = TRT01P,
     data = trial,
-    method = "pairwise"
   )
   lesser <- censored_logrank_test(
     AVAL,
     event = EVENT,
     group = TRT01P,
     data = trial,
-    method = "pairwise",
     alternative = "lesser"
   )
   greater <- censored_logrank_test(
@@ -122,7 +118,6 @@ test_that("censored_logrank_test() computes one-sided p-values from z", {
     event = EVENT,
     group = TRT01P,
     data = trial,
-    method = "pairwise",
     alternative = "greater"
   )
   z <- tidy(two_sided)$o_minus_e / sqrt(tidy(two_sided)$variance)
@@ -160,14 +155,12 @@ test_that("censored_logrank_test() compares against `reference_level`", {
     event = EVENT,
     group = TRT01P,
     data = trial,
-    method = "pairwise"
   )
   res_flipped <- censored_logrank_test(
     AVAL,
     event = EVENT,
     group = TRT01P,
     data = trial,
-    method = "pairwise",
     reference_level = "Experimental"
   )
 
@@ -190,7 +183,6 @@ test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
     event = EVENT,
     group = TRT01P,
     data = trial,
-    method = "pairwise",
     weights = "peto_peto"
   )
   fit <- survival::survdiff(
@@ -373,7 +365,6 @@ test_that("censored_logrank_test() uses the first factor level as the reference"
     event = EVENT,
     group = TRT01P,
     data = trial,
-    method = "pairwise"
   )
 
   expect_equal(tidy(res)$group1, "Control")
@@ -422,7 +413,7 @@ test_that("censored_logrank_test() returns a segue object", {
       method = "global",
       alternative = "two_sided",
       weights = "log_rank",
-      reference_level = NULL,
+      reference_level = "Control",
       strata = character()
     )
   )
@@ -517,14 +508,13 @@ test_that("censored_logrank_test() warns about arms without complete rows", {
   )
 })
 
-test_that("censored_logrank_test() errors if the reference arm has no complete rows", {
+test_that("censored_logrank_test() uses the first arm with complete rows as the default reference", {
   skip_if_not_installed("survival", "3.8-0")
   trial3 <- simulate_trial3()
   trial3$STRAT1[trial3$TRT01P == "Control"] <- NA
 
   expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(
+    res <- censored_logrank_test(
       AVAL,
       event = EVENT,
       group = TRT01P,
@@ -533,6 +523,28 @@ test_that("censored_logrank_test() errors if the reference arm has no complete r
       method = "pairwise"
     )
   )
+  expect_equal(res$options$method, "global")
+  expect_equal(res$options$reference_level, "Low dose")
+  expect_equal(tidy(res)$group1, "High dose")
+  expect_equal(tidy(res)$group2, "Low dose")
+
+  lesser <- suppressWarnings(censored_logrank_test(
+    AVAL,
+    event = EVENT,
+    group = TRT01P,
+    data = trial3,
+    strata = STRAT1,
+    alternative = "lesser"
+  ))
+  expect_equal(tidy(lesser)$alternative, "lesser")
+  expect_equal(tidy(lesser)$o_minus_e, tidy(res)$o_minus_e)
+})
+
+test_that("censored_logrank_test() errors if the reference arm has no complete rows", {
+  skip_if_not_installed("survival", "3.8-0")
+  trial3 <- simulate_trial3()
+  trial3$STRAT1[trial3$TRT01P == "Control"] <- NA
+
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
@@ -772,7 +784,6 @@ test_that("censored_logrank_test() validates inputs", {
       event = EVENT,
       group = TRT01P,
       data = trial,
-      method = "pairwise",
       reference_level = "Placebo"
     )
   )
@@ -818,9 +829,9 @@ test_that("censored_logrank_test() validates inputs", {
   )
 })
 
-test_that("censored_logrank_test() needs `method = \"pairwise\"` for one-sided tests and `reference_level`", {
+test_that("censored_logrank_test() needs `method = \"pairwise\"` for one-sided tests and `reference_level` with more than two arms", {
   skip_if_not_installed("survival", "3.8-0")
-  trial <- simulate_trial()
+  trial3 <- simulate_trial3()
 
   expect_snapshot(
     error = TRUE,
@@ -828,7 +839,7 @@ test_that("censored_logrank_test() needs `method = \"pairwise\"` for one-sided t
       AVAL,
       event = EVENT,
       group = TRT01P,
-      data = trial,
+      data = trial3,
       alternative = "lesser"
     )
   )
@@ -838,10 +849,45 @@ test_that("censored_logrank_test() needs `method = \"pairwise\"` for one-sided t
       AVAL,
       event = EVENT,
       group = TRT01P,
-      data = trial,
+      data = trial3,
       reference_level = "Control"
     )
   )
+})
+
+test_that("censored_logrank_test() with two arms gives the same result for both methods", {
+  skip_if_not_installed("survival", "3.8-0")
+  trial <- simulate_trial()
+  args <- list(
+    alternative = c("two_sided", "lesser", "greater", "two_sided"),
+    reference_level = list(NULL, NULL, "Experimental", "Experimental")
+  )
+
+  for (i in seq_along(args$alternative)) {
+    global <- censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = trial,
+      alternative = args$alternative[i],
+      reference_level = args$reference_level[[i]]
+    )
+    pairwise <- censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = trial,
+      method = "pairwise",
+      alternative = args$alternative[i],
+      reference_level = args$reference_level[[i]]
+    )
+    expect_identical(global, pairwise)
+    expect_equal(global$options$method, "global")
+    expect_contains(
+      names(tidy(global)),
+      c("group1", "group2", "o_minus_e", "variance")
+    )
+  }
 })
 
 test_that("censored_logrank_test() print method", {
@@ -865,7 +911,6 @@ test_that("censored_logrank_test() print method", {
       group = TRT01P,
       data = trial,
       strata = STRAT1,
-      method = "pairwise",
       alternative = "lesser",
       weights = "peto_peto"
     ))

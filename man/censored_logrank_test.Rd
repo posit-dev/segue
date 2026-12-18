@@ -39,7 +39,8 @@ define the strata, e.g. \code{c(STRAT1, STRAT2)}. Uses
 <\code{\link[tidyselect:language]{tidy-select}}> to specify the values. The default
 \code{NULL} gives an unstratified test.}
 
-\item{method}{How to compare more than two arms, one of:
+\item{method}{How to compare more than two arms (with two arms, it is always
+\code{"global"}), one of:
 \itemize{
 \item \code{"global"} (the default): all arms in one test.
 \item \code{"pairwise"}: each arm against the reference arm, in a separate test of
@@ -48,11 +49,12 @@ the rows of those two arms.
 
 \item{reference_level}{A single string: the level of \code{group} that the other
 arms are compared against. The default \code{NULL} uses the first level of
-\code{group} that has rows. Only
-for \code{method = "pairwise"}.}
+\code{group} with complete rows. With more than two arms, only for
+\code{method = "pairwise"}.}
 
-\item{alternative}{The alternative hypothesis, one of the following. The
-one-sided alternatives need \code{method = "pairwise"}.
+\item{alternative}{The alternative hypothesis, one of the following. With
+more than two arms, the one-sided alternatives need
+\code{method = "pairwise"}.
 \itemize{
 \item \code{"two_sided"}: the arm and the reference arm differ.
 \item \code{"lesser"}: the arm has fewer events than expected (O - E < 0), i.e. a
@@ -88,14 +90,15 @@ An object with classes \code{"censored_logrank_test"} and
 \code{\link[=tidy]{tidy()}} turns them into a tibble with one row per test and the
 columns:
 \itemize{
-\item \code{group1}, \code{group2} (only for \code{method = "pairwise"}): the arm and the
-reference arm it is compared with.
-\item \code{o_minus_e} (only for \code{method = "pairwise"}): the observed minus the
-expected number of events (with weights, if any) in the arm \code{group1},
-summed over the strata. A negative value means that the arm had fewer
-events than expected, i.e. a lower hazard than the reference arm.
-\item \code{variance} (only for \code{method = "pairwise"}): the variance of
-\code{o_minus_e}.
+\item \code{group1}, \code{group2} (not for the global test of more than two arms):
+the arm and the reference arm it is compared with.
+\item \code{o_minus_e} (not for the global test of more than two arms): the
+observed minus the expected number of events (with weights, if any) in
+the arm \code{group1}, summed over the strata. A negative value means that
+the arm had fewer events than expected, i.e. a lower hazard than the
+reference arm.
+\item \code{variance} (not for the global test of more than two arms): the
+variance of \code{o_minus_e}.
 \item \code{statistic}: for two-sided tests, the chi-square statistic of
 \code{\link[survival:survdiff]{survival::survdiff()}}, which SAS also reports. For one-sided tests,
 the z statistic \code{o_minus_e / sqrt(variance)}, which keeps the
@@ -119,8 +122,12 @@ columns.
 With more than two arms, the default \code{method = "global"} tests whether any
 of the arms differ, in one test of all arms. \code{method = "pairwise"} compares
 each arm with the reference arm in a separate test that uses only the rows of
-those two arms. The p-values are not adjusted for multiple comparisons. With
-two arms, both methods give the same test.
+those two arms. The p-values are not adjusted for multiple comparisons.
+
+With two arms, both methods give the same test of the arm against the
+reference arm, so the method is always \code{"global"}, and one-sided tests and
+\code{reference_level} can be used with it. The number of arms counts only the
+arms with complete rows.
 
 Only right-censored data are allowed.
 
@@ -166,6 +173,13 @@ one \verb{Proc Lifetest} per comparison, with a \code{WHERE} statement that keep
 the two arms, as \code{\link[=translate]{translate()}} shows. The p-values are
 not adjusted for multiple comparisons, so that the multiplicity
 adjustment of the statistical analysis plan can be applied to them.
+
+With two arms, both methods run the same test, of the arm against the
+reference arm, so \code{method} is always \code{"global"}. One-sided tests and
+\code{reference_level} can then be used, and \code{\link[=tidy]{tidy()}} reports the
+arms, \eqn{O - E}{O - E}, and its variance. Only arms with complete rows
+count: three arms of which one has only rows with missing values are two
+arms.
 
 The \verb{DIFF=} and \verb{ADJUST=} options of the \code{STRATA} statement in
 \verb{Proc Lifetest} compare pairs of arms in a different way. They use the

@@ -7,16 +7,16 @@
       Warning:
       The arm "High dose" has no rows without missing values and is left out of the analysis.
 
-# censored_logrank_test() errors if the reference arm has no complete rows
+# censored_logrank_test() uses the first arm with complete rows as the default reference
 
     Code
-      censored_logrank_test(AVAL, event = EVENT, group = TRT01P, data = trial3,
+      res <- censored_logrank_test(AVAL, event = EVENT, group = TRT01P, data = trial3,
         strata = STRAT1, method = "pairwise")
     Condition
-      Error in `censored_logrank_test()`:
-      ! The reference arm "Control" has no rows without missing values.
+      Warning:
+      The arm "Control" has no rows without missing values and is left out of the analysis.
 
----
+# censored_logrank_test() errors if the reference arm has no complete rows
 
     Code
       censored_logrank_test(AVAL, event = EVENT, group = TRT01P, data = trial3,
@@ -197,7 +197,7 @@
 
     Code
       censored_logrank_test(AVAL, event = EVENT, group = TRT01P, data = trial,
-        method = "pairwise", reference_level = "Placebo")
+        reference_level = "Placebo")
     Condition
       Error in `censored_logrank_test()`:
       ! Argument `reference_level` must be one of "Control" and "Experimental".
@@ -238,39 +238,41 @@
       Error in `censored_logrank_test()`:
       ! `na_rm` must be `TRUE` or `FALSE`, not the string "yes".
 
-# censored_logrank_test() needs `method = "pairwise"` for one-sided tests and `reference_level`
+# censored_logrank_test() needs `method = "pairwise"` for one-sided tests and `reference_level` with more than two arms
 
     Code
-      censored_logrank_test(AVAL, event = EVENT, group = TRT01P, data = trial,
+      censored_logrank_test(AVAL, event = EVENT, group = TRT01P, data = trial3,
         alternative = "lesser")
     Condition
       Error in `censored_logrank_test()`:
-      ! `method = "global"` needs `alternative = "two_sided"`, not "lesser".
+      ! `method = "global"` with 3 arms needs `alternative = "two_sided"`, not "lesser".
+      i Use `method = "pairwise"` for one-sided tests.
 
 ---
 
     Code
-      censored_logrank_test(AVAL, event = EVENT, group = TRT01P, data = trial,
+      censored_logrank_test(AVAL, event = EVENT, group = TRT01P, data = trial3,
         reference_level = "Control")
     Condition
       Error in `censored_logrank_test()`:
-      ! `reference_level` can't be used with `method = "global"`, which tests all arms at once.
+      ! `reference_level` can't be used with `method = "global"` and 3 arms, which tests all arms at once.
+      i Use `method = "pairwise"` to compare each arm with `reference_level`.
 
 # censored_logrank_test() print method
 
     Code
       res <- print(censored_logrank_test(AVAL, event = EVENT, group = TRT01P, data = trial))
     Message
-      Log-rank test (global, two-sided)
+      Log-rank test (global, two-sided), reference: Control
       No missing values
 
 ---
 
     Code
       print(censored_logrank_test(AVAL, event = EVENT, group = TRT01P, data = trial,
-        strata = STRAT1, method = "pairwise", alternative = "lesser", weights = "peto_peto"))
+        strata = STRAT1, alternative = "lesser", weights = "peto_peto"))
     Message
-      Peto-Peto test (stratified, one-sided, lesser), reference: Control
+      Peto-Peto test (global, stratified, one-sided, lesser), reference: Control
       i There were 2 missing cases that were removed prior to analysis.
 
 # censored_logrank_test() print method for the global test
