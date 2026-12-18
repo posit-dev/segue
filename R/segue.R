@@ -101,10 +101,12 @@ new_segue <- function(
 #' @inheritParams generics::tidy
 #'
 #' @return A tibble.
-#' @examplesIf rlang::is_installed("modeldata")
-#' cog_ability <- modeldata::ad_data$Class
-#' test_res <- bin_prop_test(cog_ability)
-#' tidy(test_res)
+#' @examples
+#' if (rlang::is_installed("modeldata")) {
+#'   cog_ability <- modeldata::ad_data$Class
+#'   test_res <- bin_prop_test(cog_ability)
+#'   print(tidy(test_res))
+#' }
 #' @export
 tidy.segue_object <- function(x, ...) {
   purrr::map(x$results, \(res) broom::tidy(res, ...)) |> purrr::list_rbind()

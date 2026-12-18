@@ -175,36 +175,41 @@ same with \verb{STRATA strata / GROUP=group}.
 }
 }
 \examples{
-\dontshow{if (rlang::is_installed(c("coin", "dplyr", "survival"))) withAutoprint(\{ # examplesIf}
-# `event` is logical in coin's glioma data, and must be 0 or 1.
-glioma <- coin::glioma |> dplyr::mutate(event = as.integer(event))
+if (rlang::is_installed(c("coin", "dplyr", "survival"))) {
+  # `event` is logical in coin's glioma data, and must be 0 or 1.
+  glioma <- coin::glioma |> dplyr::mutate(event = as.integer(event))
 
-# Two groups: the chi-square statistic
-res <- censored_logrank_test(time, event = event, group = group, data = glioma)
-res
-tidy(res)
+  # Two groups: the chi-square statistic
+  res <- censored_logrank_test(
+    time,
+    event = event,
+    group = group,
+    data = glioma
+  )
+  print(res)
+  print(tidy(res))
 
-# Two groups, stratified by histology
-res_strat <- censored_logrank_test(
-  time,
-  event = event,
-  group = group,
-  data = glioma,
-  strata = histology
-)
-tidy(res_strat)
+  # Two groups, stratified by histology
+  res_strat <- censored_logrank_test(
+    time,
+    event = event,
+    group = group,
+    data = glioma,
+    strata = histology
+  )
+  print(tidy(res_strat))
 
-# A one-sided test uses the z statistic: does RIT have a lower hazard than
-# Control, the reference group?
-res_lesser <- censored_logrank_test(
-  time,
-  event = event,
-  group = group,
-  data = glioma,
-  alternative = "lesser"
-)
-tidy(res_lesser)
-\dontshow{\}) # examplesIf}
+  # A one-sided test uses the z statistic: does RIT have a lower hazard than
+  # Control, the reference group?
+  res_lesser <- censored_logrank_test(
+    time,
+    event = event,
+    group = group,
+    data = glioma,
+    alternative = "lesser"
+  )
+  print(tidy(res_lesser))
+}
 }
 \references{
 Harrington, D. P., and Fleming, T. R. 1982. "A Class of Rank Test

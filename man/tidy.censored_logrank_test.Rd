@@ -39,23 +39,28 @@ with the same columns as \code{\link[broom:tidy]{broom::tidy()}} gives for tests
 (see \code{\link[broom:tidy.htest]{broom::tidy.htest()}}), without the estimate and confidence interval.
 }
 \examples{
-\dontshow{if (rlang::is_installed(c("coin", "dplyr", "survival"))) withAutoprint(\{ # examplesIf}
-glioma <- coin::glioma |> dplyr::mutate(event = as.integer(event))
+if (rlang::is_installed(c("coin", "dplyr", "survival"))) {
+  glioma <- coin::glioma |> dplyr::mutate(event = as.integer(event))
 
-# Two-sided: the chi-square statistic
-res <- censored_logrank_test(time, event = event, group = group, data = glioma)
-tidy(res)
+  # Two-sided: the chi-square statistic
+  res <- censored_logrank_test(
+    time,
+    event = event,
+    group = group,
+    data = glioma
+  )
+  print(tidy(res))
 
-# One-sided: the z statistic
-res_lesser <- censored_logrank_test(
-  time,
-  event = event,
-  group = group,
-  data = glioma,
-  alternative = "lesser"
-)
-tidy(res_lesser)
-\dontshow{\}) # examplesIf}
+  # One-sided: the z statistic
+  res_lesser <- censored_logrank_test(
+    time,
+    event = event,
+    group = group,
+    data = glioma,
+    alternative = "lesser"
+  )
+  print(tidy(res_lesser))
+}
 }
 \seealso{
 \code{\link[=censored_logrank_test]{censored_logrank_test()}}

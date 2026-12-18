@@ -87,35 +87,42 @@
 #'
 #' CAMIS Working Group. "R vs SAS: Weighted Log-Rank Tests."
 #' \url{https://psiaims.github.io/CAMIS/Comp/r-sas\%20weighted\%20logrank.html}
-#' @examplesIf rlang::is_installed(c("coin", "dplyr", "survival"))
-#' # `event` is logical in coin's glioma data, and must be 0 or 1.
-#' glioma <- coin::glioma |> dplyr::mutate(event = as.integer(event))
+#' @examples
+#' if (rlang::is_installed(c("coin", "dplyr", "survival"))) {
+#'   # `event` is logical in coin's glioma data, and must be 0 or 1.
+#'   glioma <- coin::glioma |> dplyr::mutate(event = as.integer(event))
 #'
-#' # Two groups: the chi-square statistic
-#' res <- censored_logrank_test(time, event = event, group = group, data = glioma)
-#' res
-#' tidy(res)
+#'   # Two groups: the chi-square statistic
+#'   res <- censored_logrank_test(
+#'     time,
+#'     event = event,
+#'     group = group,
+#'     data = glioma
+#'   )
+#'   print(res)
+#'   print(tidy(res))
 #'
-#' # Two groups, stratified by histology
-#' res_strat <- censored_logrank_test(
-#'   time,
-#'   event = event,
-#'   group = group,
-#'   data = glioma,
-#'   strata = histology
-#' )
-#' tidy(res_strat)
+#'   # Two groups, stratified by histology
+#'   res_strat <- censored_logrank_test(
+#'     time,
+#'     event = event,
+#'     group = group,
+#'     data = glioma,
+#'     strata = histology
+#'   )
+#'   print(tidy(res_strat))
 #'
-#' # A one-sided test uses the z statistic: does RIT have a lower hazard than
-#' # Control, the reference group?
-#' res_lesser <- censored_logrank_test(
-#'   time,
-#'   event = event,
-#'   group = group,
-#'   data = glioma,
-#'   alternative = "lesser"
-#' )
-#' tidy(res_lesser)
+#'   # A one-sided test uses the z statistic: does RIT have a lower hazard than
+#'   # Control, the reference group?
+#'   res_lesser <- censored_logrank_test(
+#'     time,
+#'     event = event,
+#'     group = group,
+#'     data = glioma,
+#'     alternative = "lesser"
+#'   )
+#'   print(tidy(res_lesser))
+#' }
 #' @export
 censored_logrank_test <- function(
   time,
@@ -333,22 +340,29 @@ censored_logrank_test <- function(
 #'   can't be computed because no events happened while at least two groups were
 #'   at risk, `statistic`, `parameter`, and `p.value` are `NA`.
 #' @seealso [censored_logrank_test()]
-#' @examplesIf rlang::is_installed(c("coin", "dplyr", "survival"))
-#' glioma <- coin::glioma |> dplyr::mutate(event = as.integer(event))
+#' @examples
+#' if (rlang::is_installed(c("coin", "dplyr", "survival"))) {
+#'   glioma <- coin::glioma |> dplyr::mutate(event = as.integer(event))
 #'
-#' # Two-sided: the chi-square statistic
-#' res <- censored_logrank_test(time, event = event, group = group, data = glioma)
-#' tidy(res)
+#'   # Two-sided: the chi-square statistic
+#'   res <- censored_logrank_test(
+#'     time,
+#'     event = event,
+#'     group = group,
+#'     data = glioma
+#'   )
+#'   print(tidy(res))
 #'
-#' # One-sided: the z statistic
-#' res_lesser <- censored_logrank_test(
-#'   time,
-#'   event = event,
-#'   group = group,
-#'   data = glioma,
-#'   alternative = "lesser"
-#' )
-#' tidy(res_lesser)
+#'   # One-sided: the z statistic
+#'   res_lesser <- censored_logrank_test(
+#'     time,
+#'     event = event,
+#'     group = group,
+#'     data = glioma,
+#'     alternative = "lesser"
+#'   )
+#'   print(tidy(res_lesser))
+#' }
 #' @export
 tidy.censored_logrank_test <- function(x, ...) {
   options <- x$options

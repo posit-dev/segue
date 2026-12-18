@@ -19,9 +19,9 @@ This method tidies the original results, if it can, with one row per
 result.
 }
 \examples{
-\dontshow{if (rlang::is_installed("modeldata")) withAutoprint(\{ # examplesIf}
-cog_ability <- modeldata::ad_data$Class
-test_res <- bin_prop_test(cog_ability)
-tidy(test_res)
-\dontshow{\}) # examplesIf}
+if (rlang::is_installed("modeldata")) {
+  cog_ability <- modeldata::ad_data$Class
+  test_res <- bin_prop_test(cog_ability)
+  print(tidy(test_res))
+}
 }
