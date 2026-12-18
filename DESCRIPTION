@@ -17,6 +17,7 @@ Description: 'SAS' and 'R' are different in many ways. To ease the
 License: MIT + file LICENSE
 URL: https://github.com/posit-dev/segue
 BugReports: https://github.com/posit-dev/segue/issues
+Depends: R (>= 4.1.0)
 Imports: 
     broom,
     cli,
@@ -28,7 +29,7 @@ Suggests:
     haven (>= 2.6.0),
     modeldata,
     spelling,
-    survival,
+    survival (>= 3.8-0),
     testthat (>= 3.0.0)
 Config/roxygen2/version: 8.1.1
 Config/testthat/edition: 3

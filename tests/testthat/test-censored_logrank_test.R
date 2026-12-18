@@ -1,11 +1,11 @@
 test_that("censored_logrank_test() matches survdiff() for two arms", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
   res <- censored_logrank_test(
-    trial,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial,
     method = "pairwise"
   )
   fit <- survival::survdiff(
@@ -40,13 +40,13 @@ test_that("censored_logrank_test() matches survdiff() for two arms", {
 })
 
 test_that("censored_logrank_test() matches survdiff() with strata", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
   res <- censored_logrank_test(
-    trial,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial,
     strata = c(STRAT1, STRAT2),
     method = "pairwise"
   )
@@ -78,20 +78,20 @@ test_that("censored_logrank_test() matches survdiff() with strata", {
 })
 
 test_that("censored_logrank_test() selects strata with tidyselect", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
   res_c <- censored_logrank_test(
-    trial,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial,
     strata = c(STRAT1, STRAT2)
   )
   res_helper <- censored_logrank_test(
-    trial,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial,
     strata = starts_with("STRAT")
   )
 
@@ -100,28 +100,28 @@ test_that("censored_logrank_test() selects strata with tidyselect", {
 })
 
 test_that("censored_logrank_test() computes one-sided p-values from z", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
   two_sided <- censored_logrank_test(
-    trial,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial,
     method = "pairwise"
   )
   lesser <- censored_logrank_test(
-    trial,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial,
     method = "pairwise",
     alternative = "lesser"
   )
   greater <- censored_logrank_test(
-    trial,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial,
     method = "pairwise",
     alternative = "greater"
   )
@@ -153,20 +153,20 @@ test_that("censored_logrank_test() computes one-sided p-values from z", {
 })
 
 test_that("censored_logrank_test() compares against `reference_level`", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
   res <- censored_logrank_test(
-    trial,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial,
     method = "pairwise"
   )
   res_flipped <- censored_logrank_test(
-    trial,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial,
     method = "pairwise",
     reference_level = "Experimental"
   )
@@ -183,13 +183,13 @@ test_that("censored_logrank_test() compares against `reference_level`", {
 })
 
 test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
   res <- censored_logrank_test(
-    trial,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial,
     method = "pairwise",
     weights = "peto_peto"
   )
@@ -218,13 +218,13 @@ test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
 })
 
 test_that("censored_logrank_test() compares each arm against the reference", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial3 <- simulate_trial3()
   res <- censored_logrank_test(
-    trial3,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial3,
     strata = STRAT1,
     method = "pairwise"
   )
@@ -271,13 +271,13 @@ test_that("censored_logrank_test() compares each arm against the reference", {
 })
 
 test_that("censored_logrank_test() runs a global test of all arms", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial3 <- simulate_trial3()
   res <- censored_logrank_test(
-    trial3,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial3,
     strata = STRAT1
   )
   fit <- survival::survdiff(
@@ -308,30 +308,35 @@ test_that("censored_logrank_test() runs a global test of all arms", {
 })
 
 test_that("censored_logrank_test() gives the same p-value for both methods with two arms", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
   pairwise <- censored_logrank_test(
-    trial,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial,
     method = "pairwise"
   )
-  global <- censored_logrank_test(trial, AVAL, EVENT, TRT01P)
+  global <- censored_logrank_test(
+    AVAL,
+    event = EVENT,
+    group = TRT01P,
+    data = trial
+  )
 
   expect_equal(tidy(global)$p.value, tidy(pairwise)$p.value)
   expect_equal(tidy(global)$parameter, 1)
 })
 
 test_that("censored_logrank_test() uses the first factor level as the reference", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
   trial$TRT01P <- factor(trial$TRT01P, levels = c("Experimental", "Control"))
   res <- censored_logrank_test(
-    trial,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial,
     method = "pairwise"
   )
 
@@ -341,13 +346,13 @@ test_that("censored_logrank_test() uses the first factor level as the reference"
 })
 
 test_that("censored_logrank_test() handles a reference arm that isn't first", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial3 <- simulate_trial3()
   res <- censored_logrank_test(
-    trial3,
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial3,
     method = "pairwise",
     reference_level = "Low dose"
   )
@@ -365,9 +370,14 @@ test_that("censored_logrank_test() handles a reference arm that isn't first", {
 })
 
 test_that("censored_logrank_test() returns a segue object", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
-  res <- censored_logrank_test(trial, AVAL, EVENT, TRT01P)
+  res <- censored_logrank_test(
+    AVAL,
+    event = EVENT,
+    group = TRT01P,
+    data = trial
+  )
 
   expect_s3_class(res$results[[1]], "survdiff")
   expect_equal(
@@ -402,7 +412,7 @@ test_that("censored_logrank_test() returns a segue object", {
 })
 
 test_that("censored_logrank_test() drops and counts missing values", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
   trial$AVAL[1] <- NA
   trial$EVENT[2] <- NA
@@ -411,12 +421,18 @@ test_that("censored_logrank_test() drops and counts missing values", {
   trial$STRAT2[5] <- NA
   complete <- trial[-(1:4), ]
 
-  res <- censored_logrank_test(trial, AVAL, EVENT, TRT01P, strata = STRAT1)
-  res_complete <- censored_logrank_test(
-    complete,
+  res <- censored_logrank_test(
     AVAL,
-    EVENT,
-    TRT01P,
+    event = EVENT,
+    group = TRT01P,
+    data = trial,
+    strata = STRAT1
+  )
+  res_complete <- censored_logrank_test(
+    AVAL,
+    event = EVENT,
+    group = TRT01P,
+    data = complete,
     strata = STRAT1
   )
 
@@ -428,21 +444,26 @@ test_that("censored_logrank_test() drops and counts missing values", {
     res_complete$data_characteristics$events
   )
 
-  res_unstratified <- censored_logrank_test(trial, AVAL, EVENT, TRT01P)
+  res_unstratified <- censored_logrank_test(
+    AVAL,
+    event = EVENT,
+    group = TRT01P,
+    data = trial
+  )
   expect_equal(res_unstratified$data_characteristics$missing, 3L)
 })
 
 test_that("censored_logrank_test() warns about arms without complete rows", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial3 <- simulate_trial3()
   trial3$STRAT1[trial3$TRT01P == "High dose"] <- NA
 
   expect_snapshot(
     res <- censored_logrank_test(
-      trial3,
       AVAL,
-      EVENT,
-      TRT01P,
+      event = EVENT,
+      group = TRT01P,
+      data = trial3,
       strata = STRAT1,
       method = "pairwise"
     )
@@ -451,27 +472,27 @@ test_that("censored_logrank_test() warns about arms without complete rows", {
 
   expect_no_warning(
     censored_logrank_test(
-      trial3[trial3$TRT01P != "High dose", ],
       AVAL,
-      EVENT,
-      TRT01P,
+      event = EVENT,
+      group = TRT01P,
+      data = trial3[trial3$TRT01P != "High dose", ],
       strata = STRAT1
     )
   )
 })
 
 test_that("censored_logrank_test() errors if the reference arm has no complete rows", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial3 <- simulate_trial3()
   trial3$STRAT1[trial3$TRT01P == "Control"] <- NA
 
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      trial3,
       AVAL,
-      EVENT,
-      TRT01P,
+      event = EVENT,
+      group = TRT01P,
+      data = trial3,
       strata = STRAT1,
       method = "pairwise"
     )
@@ -479,10 +500,10 @@ test_that("censored_logrank_test() errors if the reference arm has no complete r
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      trial3,
       AVAL,
-      EVENT,
-      TRT01P,
+      event = EVENT,
+      group = TRT01P,
+      data = trial3,
       strata = STRAT1,
       method = "pairwise",
       reference_level = "Control"
@@ -491,11 +512,16 @@ test_that("censored_logrank_test() errors if the reference arm has no complete r
 })
 
 test_that("censored_logrank_test() returns NA if a test can't be computed", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   no_events <- simulate_trial()
   no_events$EVENT <- 0L
   expect_snapshot(
-    res <- censored_logrank_test(no_events, AVAL, EVENT, TRT01P)
+    res <- censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = no_events
+    )
   )
   expect_identical(tidy(res)$statistic, NA_real_)
   expect_identical(tidy(res)$parameter, NA_real_)
@@ -505,10 +531,10 @@ test_that("censored_logrank_test() returns NA if a test can't be computed", {
   no_events3$EVENT <- 0L
   expect_snapshot(
     res <- censored_logrank_test(
-      no_events3,
       AVAL,
-      EVENT,
-      TRT01P
+      event = EVENT,
+      group = TRT01P,
+      data = no_events3
     )
   )
   expect_identical(tidy(res)$statistic, NA_real_)
@@ -521,28 +547,43 @@ test_that("censored_logrank_test() returns NA if a test can't be computed", {
   no_overlap$EVENT[is_control] <- 0L
   no_overlap$AVAL[!is_control] <- no_overlap$AVAL[!is_control] + 1
   expect_snapshot(
-    res <- censored_logrank_test(no_overlap, AVAL, EVENT, TRT01P)
+    res <- censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = no_overlap
+    )
   )
   expect_identical(tidy(res)$statistic, NA_real_)
   expect_identical(tidy(res)$p.value, NA_real_)
 })
 
 test_that("censored_logrank_test() ignores the global na.action option", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
   trial$AVAL[1] <- NA
   rlang::local_options(na.action = "na.fail")
 
-  res <- censored_logrank_test(trial, AVAL, EVENT, TRT01P)
+  res <- censored_logrank_test(
+    AVAL,
+    event = EVENT,
+    group = TRT01P,
+    data = trial
+  )
   expect_equal(res$data_characteristics$missing, 1L)
   expect_equal(
     tidy(res),
-    tidy(censored_logrank_test(trial[-1, ], AVAL, EVENT, TRT01P))
+    tidy(censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = trial[-1, ]
+    ))
   )
 })
 
 test_that("censored_logrank_test() errors on missing values with `na_rm = FALSE`", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
   trial$AVAL[1] <- NA
   trial$TRT01P[2:3] <- NA
@@ -550,21 +591,27 @@ test_that("censored_logrank_test() errors on missing values with `na_rm = FALSE`
 
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(trial, AVAL, EVENT, TRT01P, na_rm = FALSE)
+    censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = trial,
+      na_rm = FALSE
+    )
   )
   expect_no_error(
     censored_logrank_test(
-      trial[-(1:3), ],
       AVAL,
-      EVENT,
-      TRT01P,
+      event = EVENT,
+      group = TRT01P,
+      data = trial[-(1:3), ],
       na_rm = FALSE
     )
   )
 })
 
 test_that("censored_logrank_test() validates inputs", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
   trial$AVAL_CHR <- as.character(trial$AVAL)
   trial$AVAL_NEG <- trial$AVAL - 1000
@@ -578,80 +625,117 @@ test_that("censored_logrank_test() validates inputs", {
 
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(as.list(trial), AVAL, EVENT, TRT01P)
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, c(AVAL, AVAL_NEG), EVENT, TRT01P)
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL, NOT_A_COLUMN, TRT01P)
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL_CHR, EVENT, TRT01P)
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL_NEG, EVENT, TRT01P)
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL_INF, EVENT, TRT01P)
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL, EVENT_CHR, TRT01P)
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL, EVENT_LGL, TRT01P)
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL, EVENT_HALF, TRT01P)
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL, EVENT_12, TRT01P)
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL, EVENT, AVAL)
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL, EVENT, c(TRT01P, STRAT1))
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL, EVENT, TRT01P_CHR)
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL, EVENT, TRT01P, strata = AVAL)
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL, EVENT, TRT01P, strata = STRAT1_CHR)
-  )
-  expect_snapshot(
-    error = TRUE,
     censored_logrank_test(
-      trial[trial$TRT01P == "Control", ],
       AVAL,
-      EVENT,
-      TRT01P
+      event = EVENT,
+      group = TRT01P,
+      data = as.list(trial)
     )
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      trial,
+      c(AVAL, AVAL_NEG),
+      event = EVENT,
+      group = TRT01P,
+      data = trial
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
       AVAL,
-      EVENT,
-      TRT01P,
+      event = NOT_A_COLUMN,
+      group = TRT01P,
+      data = trial
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(AVAL_CHR, event = EVENT, group = TRT01P, data = trial)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(AVAL_NEG, event = EVENT, group = TRT01P, data = trial)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(AVAL_INF, event = EVENT, group = TRT01P, data = trial)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(AVAL, event = EVENT_CHR, group = TRT01P, data = trial)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(AVAL, event = EVENT_LGL, group = TRT01P, data = trial)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      AVAL,
+      event = EVENT_HALF,
+      group = TRT01P,
+      data = trial
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(AVAL, event = EVENT_12, group = TRT01P, data = trial)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(AVAL, event = EVENT, group = AVAL, data = trial)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = c(TRT01P, STRAT1),
+      data = trial
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(AVAL, event = EVENT, group = TRT01P_CHR, data = trial)
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = trial,
+      strata = AVAL
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = trial,
+      strata = STRAT1_CHR
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = trial[trial$TRT01P == "Control", ]
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = trial,
       method = "pairwise",
       reference_level = "Placebo"
     )
@@ -659,62 +743,91 @@ test_that("censored_logrank_test() validates inputs", {
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      trial,
       AVAL,
-      EVENT,
-      TRT01P,
+      event = EVENT,
+      group = TRT01P,
+      data = trial,
       alternative = "two.sided"
     )
   )
   expect_snapshot(
     error = TRUE,
-    censored_logrank_test(trial, AVAL, EVENT, TRT01P, weights = "gehan")
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL, EVENT, TRT01P, method = "all")
-  )
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL, EVENT, TRT01P, na_rm = "yes")
-  )
-})
-
-test_that("censored_logrank_test() needs `method = \"pairwise\"` for one-sided tests and `reference_level`", {
-  skip_if_not_installed("survival")
-  trial <- simulate_trial()
-
-  expect_snapshot(
-    error = TRUE,
-    censored_logrank_test(trial, AVAL, EVENT, TRT01P, alternative = "lesser")
+    censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = trial,
+      weights = "gehan"
+    )
   )
   expect_snapshot(
     error = TRUE,
     censored_logrank_test(
-      trial,
       AVAL,
-      EVENT,
-      TRT01P,
+      event = EVENT,
+      group = TRT01P,
+      data = trial,
+      method = "all"
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = trial,
+      na_rm = "yes"
+    )
+  )
+})
+
+test_that("censored_logrank_test() needs `method = \"pairwise\"` for one-sided tests and `reference_level`", {
+  skip_if_not_installed("survival", "3.8-0")
+  trial <- simulate_trial()
+
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = trial,
+      alternative = "lesser"
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = trial,
       reference_level = "Control"
     )
   )
 })
 
 test_that("censored_logrank_test() print method", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
   expect_snapshot(
-    res <- print(censored_logrank_test(trial, AVAL, EVENT, TRT01P))
+    res <- print(censored_logrank_test(
+      AVAL,
+      event = EVENT,
+      group = TRT01P,
+      data = trial
+    ))
   )
   expect_s3_class(res, "censored_logrank_test")
 
   trial$AVAL[1:2] <- NA
   expect_snapshot(
     print(censored_logrank_test(
-      trial,
       AVAL,
-      EVENT,
-      TRT01P,
+      event = EVENT,
+      group = TRT01P,
+      data = trial,
       strata = STRAT1,
       method = "pairwise",
       alternative = "lesser",
@@ -724,30 +837,35 @@ test_that("censored_logrank_test() print method", {
 })
 
 test_that("censored_logrank_test() print method for the global test", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial3 <- simulate_trial3()
   expect_snapshot(
     print(censored_logrank_test(
-      trial3,
       AVAL,
-      EVENT,
-      TRT01P,
+      event = EVENT,
+      group = TRT01P,
+      data = trial3,
       strata = STRAT1
     ))
   )
 })
 
 test_that("censored_logrank_test() shows R and SAS code", {
-  skip_if_not_installed("survival")
+  skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
 
-  expect_snapshot(translate(censored_logrank_test(trial, AVAL, EVENT, TRT01P)))
+  expect_snapshot(translate(censored_logrank_test(
+    AVAL,
+    event = EVENT,
+    group = TRT01P,
+    data = trial
+  )))
   expect_snapshot(
     translate(censored_logrank_test(
-      trial,
       AVAL,
-      EVENT,
-      TRT01P,
+      event = EVENT,
+      group = TRT01P,
+      data = trial,
       strata = c(STRAT1, STRAT2),
       weights = "peto_peto"
     ))
@@ -756,20 +874,20 @@ test_that("censored_logrank_test() shows R and SAS code", {
   trial3 <- simulate_trial3()
   expect_snapshot(
     translate(censored_logrank_test(
-      trial3,
       AVAL,
-      EVENT,
-      TRT01P,
+      event = EVENT,
+      group = TRT01P,
+      data = trial3,
       strata = STRAT1,
       method = "pairwise"
     ))
   )
   expect_snapshot(
     translate(censored_logrank_test(
-      trial3,
       AVAL,
-      EVENT,
-      TRT01P,
+      event = EVENT,
+      group = TRT01P,
+      data = trial3,
       strata = STRAT1
     ))
   )

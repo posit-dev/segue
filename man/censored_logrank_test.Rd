@@ -5,10 +5,10 @@
 \title{Log-Rank Test for Censored Outcomes}
 \usage{
 censored_logrank_test(
-  data,
   time,
   event,
   group,
+  data,
   ...,
   strata = NULL,
   method = c("global", "pairwise"),
@@ -19,8 +19,6 @@ censored_logrank_test(
 )
 }
 \arguments{
-\item{data}{A data frame.}
-
 \item{time}{One numeric column of \code{data} for the time to the event or to
 censoring, with non-negative, finite values. Uses
 <\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
@@ -31,6 +29,8 @@ censoring, with non-negative, finite values. Uses
 
 \item{group}{One factor column of \code{data} for the treatment arms. The order
 of the levels sets the default reference arm. Uses <\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
+
+\item{data}{A data frame.}
 
 \item{...}{Not currently used.}
 

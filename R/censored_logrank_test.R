@@ -12,7 +12,6 @@
 #'
 #' Only right-censored data are allowed.
 #'
-#' @param data A data frame.
 #' @param time One numeric column of `data` for the time to the event or to
 #'  censoring, with non-negative, finite values. Uses
 #'  <[`tidy-select`][tidyselect::language]> to specify the value.
@@ -21,6 +20,7 @@
 #'  <[`tidy-select`][tidyselect::language]> to specify the value.
 #' @param group One factor column of `data` for the treatment arms. The order
 #'  of the levels sets the default reference arm. Uses <[`tidy-select`][tidyselect::language]> to specify the value.
+#' @param data A data frame.
 #' @param ... Not currently used.
 #' @param strata Zero or more factor columns of `data` that
 #'   define the strata, e.g. `c(STRAT1, STRAT2)`. Uses
@@ -108,10 +108,10 @@
 #' \url{https://psiaims.github.io/CAMIS/Comp/r-sas\%20weighted\%20logrank.html}
 #' @export
 censored_logrank_test <- function(
-  data,
   time,
   event,
   group,
+  data,
   ...,
   strata = NULL,
   method = c("global", "pairwise"),
