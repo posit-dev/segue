@@ -1,4 +1,4 @@
-# coin::glioma: 37 patients with malignant glioma, two arms (`group`: Control
+# coin::glioma: 37 patients with malignant glioma, two groups (`group`: Control
 # and RIT), `histology` and `sex` as possible strata, and times in months.
 # `event` is logical in coin, so it is converted to 0/1.
 glioma_data <- function() {
@@ -9,7 +9,7 @@ glioma_data <- function() {
 }
 
 # The death records of survival::colon: 929 patients with colon cancer, three
-# arms (`rx`: Obs, Lev, and Lev+5FU), `status` 0/1, times in days, and `sex`
+# groups (`rx`: Obs, Lev, and Lev+5FU), `status` 0/1, times in days, and `sex`
 # and `differ` (differentiation of the tumor, with 23 missing values) as
 # factors.
 colon_data <- function() {

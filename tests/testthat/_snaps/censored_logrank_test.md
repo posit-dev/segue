@@ -1,20 +1,20 @@
-# censored_logrank_test() warns about arms without complete rows
+# censored_logrank_test() warns about groups without complete rows
 
     Code
       res <- censored_logrank_test(time, event = status, group = rx, data = colon,
         strata = sex)
     Condition
       Warning:
-      The arm "Lev+5FU" has no rows without missing values and is left out of the analysis.
+      The group "Lev+5FU" has no rows without missing values and is left out of the analysis.
 
-# censored_logrank_test() uses the first arm with complete rows as the default reference
+# censored_logrank_test() uses the first group with complete rows as the default reference
 
     Code
       res <- censored_logrank_test(time, event = status, group = rx, data = colon,
         strata = sex)
     Condition
       Warning:
-      The arm "Obs" has no rows without missing values and is left out of the analysis.
+      The group "Obs" has no rows without missing values and is left out of the analysis.
 
 # censored_logrank_test() returns NA if a test can't be computed
 
@@ -22,7 +22,7 @@
       res <- censored_logrank_test(time, event = event, group = group, data = no_events)
     Condition
       Warning:
-      The test of "RIT" vs. "Control" can't be computed: no events happened while both arms were at risk.
+      The test of "RIT" vs. "Control" can't be computed: no events happened while both groups were at risk.
 
 ---
 
@@ -30,7 +30,7 @@
       res <- censored_logrank_test(time, event = status, group = rx, data = no_events3)
     Condition
       Warning:
-      The test can't be computed: no events happened while at least two arms were at risk.
+      The test can't be computed: no events happened while at least two groups were at risk.
 
 ---
 
@@ -38,7 +38,7 @@
       res <- censored_logrank_test(time, event = event, group = group, data = no_overlap)
     Condition
       Warning:
-      The test of "RIT" vs. "Control" can't be computed: no events happened while both arms were at risk.
+      The test of "RIT" vs. "Control" can't be computed: no events happened while both groups were at risk.
 
 # censored_logrank_test() errors on missing values with `na_rm = FALSE`
 
@@ -211,14 +211,14 @@
       Error in `censored_logrank_test()`:
       ! `na_rm` must be `TRUE` or `FALSE`, not the string "yes".
 
-# censored_logrank_test() allows one-sided tests only with two arms
+# censored_logrank_test() allows one-sided tests only with two groups
 
     Code
       censored_logrank_test(time, event = status, group = rx, data = colon,
         alternative = "lesser")
     Condition
       Error in `censored_logrank_test()`:
-      ! With 3 arms, `alternative` must be "two_sided", not "lesser".
+      ! With 3 groups, `alternative` must be "two_sided", not "lesser".
 
 # censored_logrank_test() print method
 
@@ -237,7 +237,7 @@
       Peto-Peto test (stratified, one-sided, lesser), reference: Control
       i There were 2 missing cases that were removed prior to analysis.
 
-# censored_logrank_test() print method for more than two arms
+# censored_logrank_test() print method for more than two groups
 
     Code
       print(censored_logrank_test(time, event = status, group = rx, data = colon,

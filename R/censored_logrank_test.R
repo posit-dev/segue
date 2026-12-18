@@ -1,16 +1,16 @@
 #' Log-Rank Test for Censored Outcomes
 #'
-#' Compares the survival of treatment arms with a log-rank test. This is a
+#' Compares the survival of several groups with a log-rank test. This is a
 #' wrapper around [survival::survdiff()] that takes a data frame and its
 #' columns.
 #'
-#' The test compares all arms at once: with more than two arms, it tests whether
-#' any of the arms differ. With two arms, it compares the second arm with the
-#' reference arm, and one-sided tests can be used. The number of arms counts
-#' only the arms with complete rows.
+#' The test compares all groups at once: with more than two groups, it tests whether
+#' any of the groups differ. With two groups, it compares the second group with the
+#' reference group (i.e., the first factor level), and one-sided tests can be
+#' used. The number of groups counts only the groups with complete rows.
 #'
-#' As in \pkg{survival} (e.g. [survival::coxph()]), the reference arm is the
-#' first level of `group` (with complete rows). To use another reference arm,
+#' As in \pkg{survival} (e.g. [survival::coxph()]), the reference group is the
+#' first level of `group` (with complete rows). To use another reference group,
 #' change the order of the levels, e.g. with [stats::relevel()].
 #'
 #' Only right-censored data are allowed.
@@ -20,9 +20,10 @@
 #'  <[`tidy-select`][tidyselect::language]> to specify the value.
 #' @param event One column of `data` with whole numbers for the event status:
 #'  0 for censored and 1 for an event. Uses
-#'  <[`tidy-select`][tidyselect::language]> to specify the value.
-#' @param group One factor column of `data` for the treatment arms. The first
-#'  level is the reference arm. Uses
+#'  <[`tidy-select`][tidyselect::language]> to specify the value. Only right
+#'  censoring is allowed.
+#' @param group One factor column of `data` for the contrast of choice. The first
+#'  level is the reference group when there are two possible values. Uses
 #'  <[`tidy-select`][tidyselect::language]> to specify the value.
 #' @param data A data frame.
 #' @param ... Not currently used.
@@ -31,12 +32,12 @@
 #'   <[`tidy-select`][tidyselect::language]> to specify the values. The default
 #'   `NULL` gives an unstratified test.
 #' @param alternative The alternative hypothesis, one of the following. The
-#'   one-sided alternatives can only be used with two arms.
-#'   - `"two_sided"`: the two arms differ.
-#'   - `"lesser"`: the second arm has fewer events than expected (O - E < 0),
-#'     i.e. a lower hazard than the reference arm under proportional hazards.
-#'   - `"greater"`: the second arm has more events than expected (O - E > 0),
-#'     i.e. a higher hazard than the reference arm under proportional
+#'   one-sided alternatives can only be used with two groups.
+#'   - `"two_sided"`: the two groups differ.
+#'   - `"lesser"`: the second group has fewer events than expected (O - E < 0),
+#'     i.e. a lower hazard than the reference group under proportional hazards.
+#'   - `"greater"`: the second group has more events than expected (O - E > 0),
+#'     i.e. a higher hazard than the reference group under proportional
 #'     hazards.
 #' @param weights The weights for the event times, one of:
 #'   - `"log_rank"`: equal weights, the standard log-rank test
@@ -90,12 +91,12 @@
 #' # `event` is logical in coin's glioma data, and must be 0 or 1.
 #' glioma <- coin::glioma |> dplyr::mutate(event = as.integer(event))
 #'
-#' # Two arms: the chi-square statistic
+#' # Two groups: the chi-square statistic
 #' res <- censored_logrank_test(time, event = event, group = group, data = glioma)
 #' res
 #' tidy(res)
 #'
-#' # Two arms, stratified by histology
+#' # Two groups, stratified by histology
 #' res_strat <- censored_logrank_test(
 #'   time,
 #'   event = event,
@@ -106,7 +107,7 @@
 #' tidy(res_strat)
 #'
 #' # A one-sided test uses the z statistic: does RIT have a lower hazard than
-#' # Control, the reference arm?
+#' # Control, the reference group?
 #' res_lesser <- censored_logrank_test(
 #'   time,
 #'   event = event,
@@ -152,8 +153,8 @@ censored_logrank_test <- function(
     check_factor_column(data[[col]], col, "strata")
   }
 
-  # The reference arm is chosen after missing values are removed.
-  arms_in_data <- levels(factor(data[[group_col]]))
+  # The reference group is chosen after missing values are removed.
+  groups_in_data <- levels(factor(data[[group_col]]))
 
   # The analysis data has only the variables of the analysis, so that missing
   # values elsewhere in `data` don't remove rows.
@@ -172,10 +173,10 @@ censored_logrank_test <- function(
   event <- analysis$.event
   group <- factor(analysis$.group)
 
-  dropped_arms <- setdiff(arms_in_data, levels(group))
-  if (length(dropped_arms) > 0) {
+  dropped_groups <- setdiff(groups_in_data, levels(group))
+  if (length(dropped_groups) > 0) {
     cli::cli_warn(
-      "{cli::qty(dropped_arms)}The arm{?s} {.val {dropped_arms}} {?has/have} no
+      "{cli::qty(dropped_groups)}The group{?s} {.val {dropped_groups}} {?has/have} no
        rows without missing values and {?is/are} left out of the analysis."
     )
   }
@@ -186,15 +187,15 @@ censored_logrank_test <- function(
     )
   }
 
-  # With two arms, the test compares the second arm with the reference arm,
-  # the first level, so it can be one-sided. With more arms, it tests whether
-  # any of the arms differ.
-  num_arms <- nlevels(group)
+  # With two groups, the test compares the second group with the reference group,
+  # the first level, so it can be one-sided. With more groups, it tests whether
+  # any of the groups differ.
+  num_groups <- nlevels(group)
   reference_level <- NULL
-  if (num_arms > 2) {
+  if (num_groups > 2) {
     if (alternative != "two_sided") {
       cli::cli_abort(
-        "With {num_arms} arms, {.arg alternative} must be
+        "With {num_groups} groups, {.arg alternative} must be
          {.val two_sided}, not {.val {alternative}}."
       )
     }
@@ -271,15 +272,15 @@ censored_logrank_test <- function(
 
   if (can_compute_logrank(fit)) {
     purrr::walk(survdiff_warnings, warning)
-  } else if (num_arms == 2) {
-    arm <- setdiff(levels(group), reference_level)
+  } else if (num_groups == 2) {
+    other_group <- setdiff(levels(group), reference_level)
     cli::cli_warn(
-      "The test of {.val {arm}} vs. {.val {reference_level}} can't be
-       computed: no events happened while both arms were at risk."
+      "The test of {.val {other_group}} vs. {.val {reference_level}} can't be
+       computed: no events happened while both groups were at risk."
     )
   } else {
     cli::cli_warn(
-      "The test can't be computed: no events happened while at least two arms
+      "The test can't be computed: no events happened while at least two groups
        were at risk."
     )
   }
@@ -317,19 +318,19 @@ censored_logrank_test <- function(
 #'   - `statistic`: for two-sided tests, the chi-square statistic of
 #'     [survival::survdiff()], which SAS also reports. For one-sided tests, the
 #'     z statistic: the observed minus the expected number of events (with
-#'     weights, if any) in the second arm, summed over the strata, divided by
-#'     its standard deviation. A negative value means that the arm had fewer
-#'     events than expected, i.e. a lower hazard than the reference arm.
+#'     weights, if any) in the second group, summed over the strata, divided by
+#'     its standard deviation. A negative value means that the group had fewer
+#'     events than expected, i.e. a lower hazard than the reference group.
 #'   - `p.value`: the p-value for `alternative`.
 #'   - `parameter` (only for two-sided tests): the degrees of freedom of the
-#'     chi-square statistic: the number of arms with expected events, minus 1.
+#'     chi-square statistic: the number of groups with expected events, minus 1.
 #'   - `method`: the name of the test, e.g. `"Stratified log-rank test"`.
 #'   - `alternative`: the alternative hypothesis, with the values of
 #'     \pkg{stats}: `"two.sided"`, `"less"`, or `"greater"`.
 #'
 #'   As with [broom::tidy()] for \pkg{stats} tests, `statistic` and `parameter`
 #'   are named vectors (`"chi-squared"` or `"z"`, and `"df"`). If the test
-#'   can't be computed because no events happened while at least two arms were
+#'   can't be computed because no events happened while at least two groups were
 #'   at risk, `statistic`, `parameter`, and `p.value` are `NA`.
 #' @seealso [censored_logrank_test()]
 #' @examplesIf rlang::is_installed(c("coin", "dplyr", "survival"))
@@ -352,14 +353,14 @@ censored_logrank_test <- function(
 tidy.censored_logrank_test <- function(x, ...) {
   options <- x$options
   method <- logrank_label(options)
-  # One-sided tests are only possible with two arms.
+  # One-sided tests are only possible with two groups.
   if (options$alternative == "two_sided") {
     return(alt_tidy_survdiff(x$results[[1]], method))
   }
   broom::tidy(logrank_z_htest(x$results[[1]], options, method))
 }
 
-# The test can't be computed if no events happened while at least two arms
+# The test can't be computed if no events happened while at least two groups
 # were at risk: then all variances are 0. `survdiff()` can return rounding
 # error instead of exactly 0 (e.g. 2.2e-16), so variances up to a small
 # tolerance count as 0.
@@ -416,14 +417,15 @@ alt_tidy_survdiff <- function(fit, method) {
   broom::tidy(survdiff_htest(fit, method))
 }
 
-# The one-sided test of a `survdiff()` fit of two arms: the arm against the
-# reference arm. It needs the direction, so it uses z = (O - E) / sqrt(V) of
-# the arm, which is negative if the arm had fewer events than expected.
+# The one-sided test of a `survdiff()` fit of two groups: the second group
+# against the reference group. It needs the direction, so it uses
+# z = (O - E) / sqrt(V) of the second group, which is negative if it had fewer
+# events than expected.
 logrank_z_htest <- function(fit, options, method) {
-  # `survdiff()` names the arms `.group=<level>`, after the column of the
+  # `survdiff()` names the groups `.group=<level>`, after the column of the
   # analysis data.
-  arms <- sub("^\\.group=", "", names(fit$n))
-  k <- which(arms != options$reference_level)
+  fit_groups <- sub("^\\.group=", "", names(fit$n))
+  k <- which(fit_groups != options$reference_level)
   # With strata, `obs` and `exp` have one column per stratum.
   o_minus_e <- rowSums(as.matrix(fit$obs - fit$exp))[k]
   variance <- fit$var[k, k]

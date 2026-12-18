@@ -1,4 +1,4 @@
-test_that("censored_logrank_test() matches survdiff() for two arms", {
+test_that("censored_logrank_test() matches survdiff() for two groups", {
   skip_if_not_installed("survival", "3.8-0")
   glioma <- glioma_data()
   res <- censored_logrank_test(
@@ -131,7 +131,7 @@ test_that("censored_logrank_test() computes one-sided p-values from z", {
   expect_equal(greater$options$alternative, "greater")
 })
 
-test_that("censored_logrank_test() uses another reference arm after relevel()", {
+test_that("censored_logrank_test() uses another reference group after relevel()", {
   skip_if_not_installed("survival", "3.8-0")
   glioma <- glioma_data()
   res <- censored_logrank_test(
@@ -191,7 +191,7 @@ test_that("censored_logrank_test() matches survdiff(rho = 1) for peto_peto", {
   )
 })
 
-test_that("censored_logrank_test() runs one test of all arms", {
+test_that("censored_logrank_test() runs one test of all groups", {
   skip_if_not_installed("survival", "3.8-0")
   colon <- colon_data()
   res <- censored_logrank_test(
@@ -556,7 +556,7 @@ test_that("censored_logrank_test() drops the missing values of real data", {
   expect_equal(unname(tidy(res)$statistic), fit$chisq)
 })
 
-test_that("censored_logrank_test() warns about arms without complete rows", {
+test_that("censored_logrank_test() warns about groups without complete rows", {
   skip_if_not_installed("survival", "3.8-0")
   colon <- colon_data()
   colon$sex[colon$rx == "Lev+5FU"] <- NA
@@ -583,7 +583,7 @@ test_that("censored_logrank_test() warns about arms without complete rows", {
   )
 })
 
-test_that("censored_logrank_test() uses the first arm with complete rows as the default reference", {
+test_that("censored_logrank_test() uses the first group with complete rows as the default reference", {
   skip_if_not_installed("survival", "3.8-0")
   colon <- colon_data()
   colon$sex[colon$rx == "Obs"] <- NA
@@ -861,7 +861,7 @@ test_that("censored_logrank_test() validates inputs", {
   )
 })
 
-test_that("censored_logrank_test() allows one-sided tests only with two arms", {
+test_that("censored_logrank_test() allows one-sided tests only with two groups", {
   skip_if_not_installed("survival", "3.8-0")
   colon <- colon_data()
 
@@ -904,7 +904,7 @@ test_that("censored_logrank_test() print method", {
   )
 })
 
-test_that("censored_logrank_test() print method for more than two arms", {
+test_that("censored_logrank_test() print method for more than two groups", {
   skip_if_not_installed("survival", "3.8-0")
   colon <- colon_data()
   expect_snapshot(

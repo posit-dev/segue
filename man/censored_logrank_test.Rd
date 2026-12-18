@@ -23,10 +23,11 @@ censoring, with non-negative, finite values. Uses
 
 \item{event}{One column of \code{data} with whole numbers for the event status:
 0 for censored and 1 for an event. Uses
-<\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
+<\code{\link[tidyselect:language]{tidy-select}}> to specify the value. Only right
+censoring is allowed.}
 
-\item{group}{One factor column of \code{data} for the treatment arms. The first
-level is the reference arm. Uses
+\item{group}{One factor column of \code{data} for the contrast of choice. The first
+level is the reference group when there are two possible values. Uses
 <\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
 
 \item{data}{A data frame.}
@@ -39,13 +40,13 @@ define the strata, e.g. \code{c(STRAT1, STRAT2)}. Uses
 \code{NULL} gives an unstratified test.}
 
 \item{alternative}{The alternative hypothesis, one of the following. The
-one-sided alternatives can only be used with two arms.
+one-sided alternatives can only be used with two groups.
 \itemize{
-\item \code{"two_sided"}: the two arms differ.
-\item \code{"lesser"}: the second arm has fewer events than expected (O - E < 0),
-i.e. a lower hazard than the reference arm under proportional hazards.
-\item \code{"greater"}: the second arm has more events than expected (O - E > 0),
-i.e. a higher hazard than the reference arm under proportional
+\item \code{"two_sided"}: the two groups differ.
+\item \code{"lesser"}: the second group has fewer events than expected (O - E < 0),
+i.e. a lower hazard than the reference group under proportional hazards.
+\item \code{"greater"}: the second group has more events than expected (O - E > 0),
+i.e. a higher hazard than the reference group under proportional
 hazards.
 }}
 
@@ -79,18 +80,18 @@ Use \link[=tidy.censored_logrank_test]{tidy()} to get the test results.
 }
 }
 \description{
-Compares the survival of treatment arms with a log-rank test. This is a
+Compares the survival of several groups with a log-rank test. This is a
 wrapper around \code{\link[survival:survdiff]{survival::survdiff()}} that takes a data frame and its
 columns.
 }
 \details{
-The test compares all arms at once: with more than two arms, it tests whether
-any of the arms differ. With two arms, it compares the second arm with the
-reference arm, and one-sided tests can be used. The number of arms counts
-only the arms with complete rows.
+The test compares all groups at once: with more than two groups, it tests whether
+any of the groups differ. With two groups, it compares the second group with the
+reference group (i.e., the first factor level), and one-sided tests can be
+used. The number of groups counts only the groups with complete rows.
 
-As in \pkg{survival} (e.g. \code{\link[survival:coxph]{survival::coxph()}}), the reference arm is the
-first level of \code{group} (with complete rows). To use another reference arm,
+As in \pkg{survival} (e.g. \code{\link[survival:coxph]{survival::coxph()}}), the reference group is the
+first level of \code{group} (with complete rows). To use another reference group,
 change the order of the levels, e.g. with \code{\link[stats:relevel]{stats::relevel()}}.
 
 Only right-censored data are allowed.
@@ -101,14 +102,15 @@ code and the equivalent SAS code for \verb{Proc Lifetest}.
 \subsection{Weights: \code{"log_rank"} and \code{"peto_peto"}}{
 
 The log-rank test (Mantel 1966; named by Peto and Peto 1972) compares
-the observed number of events in each arm with the number expected if
-all arms had the same survival, with equal weights for all event times.
-It is the most powerful rank test when the hazards are proportional.
+the observed number of events in each group with the number expected if
+all groups had the same survival, with equal weights for all event
+times. It is the most powerful rank test when the hazards are
+proportional.
 
 \code{weights = "peto_peto"} weights each event time by the Kaplan-Meier
-estimate of survival of all arms combined, just before that time. Early
-event times, when more patients are still event-free, count more. This
-is the G(1, 0) test of the Harrington and Fleming (1982) family:
+estimate of survival of all groups combined, just before that time.
+Early event times, when more patients are still event-free, count more.
+This is the G(1, 0) test of the Harrington and Fleming (1982) family:
 \itemize{
 \item In R, it is \code{survival::survdiff(rho = 1)}.
 \item In SAS, it is \code{TEST=FLEMING(1,0)} in \verb{Proc Lifetest}, which uses the
@@ -122,21 +124,22 @@ therefore close to, but not the same as, those of
 \code{weights = "peto_peto"}.
 }
 
-\subsection{More than two arms}{
+\subsection{More than two groups}{
 
-With more than two arms, all arms are compared in one test: whether the
-survival of any arm differs. The statistic has a chi-square distribution
-with one degree of freedom less than the number of arms (with expected
-events). This is what \code{survival::survdiff()} and \verb{Proc Lifetest} compute
-by default. Only arms with complete rows count: three arms of which one
-has only rows with missing values are two arms.
+With more than two groups, all groups are compared in one test: whether
+the survival of any group differs. The statistic has a chi-square
+distribution with one degree of freedom less than the number of groups
+(with expected events). This is what \code{survival::survdiff()} and
+\verb{Proc Lifetest} compute by default. Only groups with complete rows
+count: three groups of which one has only rows with missing values are
+two groups.
 
-With two arms, the test compares the second arm with the reference arm,
-the first level of \code{group}. One-sided tests can then be used.
+With two groups, the test compares the second group with the reference
+group, the first level of \code{group}. One-sided tests can then be used.
 
 The \verb{DIFF=} and \verb{ADJUST=} options of the \code{STRATA} statement in
-\verb{Proc Lifetest} compare pairs of arms, using the statistics of the test
-of all arms. \code{censored_logrank_test()} doesn’t compute these
+\verb{Proc Lifetest} compare pairs of groups, using the statistics of the
+test of all groups. \code{censored_logrank_test()} doesn’t compute these
 comparisons.
 }
 
@@ -147,12 +150,12 @@ Two-sided tests report the chi-square statistic, as
 
 A one-sided test needs the direction of the difference, which the
 chi-square statistic doesn’t have. One-sided tests therefore use the z
-statistic of the second arm, \eqn{(O - E) / \sqrt{V}}{(O - E) /
+statistic of the second group, \eqn{(O - E) / \sqrt{V}}{(O - E) /
 sqrt(V)}, where \eqn{O - E}{O - E} is the observed minus the expected
 number of events (weighted, for weighted tests) and \eqn{V} its
 variance. \verb{Proc Lifetest} reports only two-sided tests. Its rank
 statistics (the \code{HomStats} ODS table) are \eqn{O - E}{O - E} for each
-arm, and their covariance matrix (e.g. the \code{LogrankHomCov} ODS table)
+group, and their covariance matrix (e.g. the \code{LogrankHomCov} ODS table)
 holds \eqn{V}, so the z statistic can be computed from them.
 }
 
@@ -176,12 +179,12 @@ same with \verb{STRATA strata / GROUP=group}.
 # `event` is logical in coin's glioma data, and must be 0 or 1.
 glioma <- coin::glioma |> dplyr::mutate(event = as.integer(event))
 
-# Two arms: the chi-square statistic
+# Two groups: the chi-square statistic
 res <- censored_logrank_test(time, event = event, group = group, data = glioma)
 res
 tidy(res)
 
-# Two arms, stratified by histology
+# Two groups, stratified by histology
 res_strat <- censored_logrank_test(
   time,
   event = event,
@@ -192,7 +195,7 @@ res_strat <- censored_logrank_test(
 tidy(res_strat)
 
 # A one-sided test uses the z statistic: does RIT have a lower hazard than
-# Control, the reference arm?
+# Control, the reference group?
 res_lesser <- censored_logrank_test(
   time,
   event = event,

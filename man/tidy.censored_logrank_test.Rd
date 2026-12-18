@@ -17,12 +17,12 @@ A tibble with one row and the columns:
 \item \code{statistic}: for two-sided tests, the chi-square statistic of
 \code{\link[survival:survdiff]{survival::survdiff()}}, which SAS also reports. For one-sided tests, the
 z statistic: the observed minus the expected number of events (with
-weights, if any) in the second arm, summed over the strata, divided by
-its standard deviation. A negative value means that the arm had fewer
-events than expected, i.e. a lower hazard than the reference arm.
+weights, if any) in the second group, summed over the strata, divided by
+its standard deviation. A negative value means that the group had fewer
+events than expected, i.e. a lower hazard than the reference group.
 \item \code{p.value}: the p-value for \code{alternative}.
 \item \code{parameter} (only for two-sided tests): the degrees of freedom of the
-chi-square statistic: the number of arms with expected events, minus 1.
+chi-square statistic: the number of groups with expected events, minus 1.
 \item \code{method}: the name of the test, e.g. \code{"Stratified log-rank test"}.
 \item \code{alternative}: the alternative hypothesis, with the values of
 \pkg{stats}: \code{"two.sided"}, \code{"less"}, or \code{"greater"}.
@@ -30,7 +30,7 @@ chi-square statistic: the number of arms with expected events, minus 1.
 
 As with \code{\link[broom:tidy]{broom::tidy()}} for \pkg{stats} tests, \code{statistic} and \code{parameter}
 are named vectors (\code{"chi-squared"} or \code{"z"}, and \code{"df"}). If the test
-can't be computed because no events happened while at least two arms were
+can't be computed because no events happened while at least two groups were
 at risk, \code{statistic}, \code{parameter}, and \code{p.value} are \code{NA}.
 }
 \description{
