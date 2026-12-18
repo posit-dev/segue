@@ -63,25 +63,11 @@
 #'   `"segue_object"` with elements
 #'   - `code`: contains code in R and SAS for [translate()].
 #'   - `results`: a list with one element, the [survival::survdiff()] result.
-#'     [tidy()] turns it into a tibble with one row and the same columns as
-#'     [broom::tidy()] gives for tests from \pkg{stats} (see
-#'     [broom::tidy.htest()]), without the estimate and confidence interval:
-#'     - `statistic`: for two-sided tests, the chi-square statistic of
-#'       [survival::survdiff()], which SAS also reports. For one-sided tests,
-#'       the z statistic: the observed minus the expected number of events
-#'       (with weights, if any) in the second arm, summed
-#'       over the strata, divided by its standard deviation. A negative value
-#'       means that the arm had fewer events than expected, i.e. a lower
-#'       hazard than the reference arm.
-#'     - `p.value`: the p-value for `alternative`.
-#'     - `parameter` (only for two-sided tests): the degrees of freedom of the
-#'       chi-square statistic.
-#'     - `method`: the name of the test, e.g. `"Stratified log-rank test"`.
-#'     - `alternative`: the alternative hypothesis, with the values of
-#'       \pkg{stats}: `"two.sided"`, `"less"`, or `"greater"`.
+#'     Use [tidy()][tidy.censored_logrank_test()] to get the test results.
 #'   - `data_characteristics`: characteristics of the data.
 #'   - `options`: records options that were used by the function.
-#' @seealso [survival::Surv()], [survival::survdiff()]
+#' @seealso [tidy.censored_logrank_test()], [survival::Surv()],
+#'   [survival::survdiff()]
 #' @references
 #' Harrington, D. P., and Fleming, T. R. 1982. "A Class of Rank Test
 #' Procedures for Censored Survival Data." _Biometrika_ 69 (3): 553-566.
@@ -318,6 +304,50 @@ censored_logrank_test <- function(
   )
 }
 
+#' Tidy the Results of a Log-Rank Test
+#'
+#' Turns the result of [censored_logrank_test()] into a tibble with one row,
+#' with the same columns as [broom::tidy()] gives for tests from \pkg{stats}
+#' (see [broom::tidy.htest()]), without the estimate and confidence interval.
+#'
+#' @param x An object from [censored_logrank_test()].
+#' @param ... Not currently used.
+#'
+#' @return A tibble with one row and the columns:
+#'   - `statistic`: for two-sided tests, the chi-square statistic of
+#'     [survival::survdiff()], which SAS also reports. For one-sided tests, the
+#'     z statistic: the observed minus the expected number of events (with
+#'     weights, if any) in the second arm, summed over the strata, divided by
+#'     its standard deviation. A negative value means that the arm had fewer
+#'     events than expected, i.e. a lower hazard than the reference arm.
+#'   - `p.value`: the p-value for `alternative`.
+#'   - `parameter` (only for two-sided tests): the degrees of freedom of the
+#'     chi-square statistic: the number of arms with expected events, minus 1.
+#'   - `method`: the name of the test, e.g. `"Stratified log-rank test"`.
+#'   - `alternative`: the alternative hypothesis, with the values of
+#'     \pkg{stats}: `"two.sided"`, `"less"`, or `"greater"`.
+#'
+#'   As with [broom::tidy()] for \pkg{stats} tests, `statistic` and `parameter`
+#'   are named vectors (`"chi-squared"` or `"z"`, and `"df"`). If the test
+#'   can't be computed because no events happened while at least two arms were
+#'   at risk, `statistic`, `parameter`, and `p.value` are `NA`.
+#' @seealso [censored_logrank_test()]
+#' @examplesIf rlang::is_installed(c("coin", "dplyr", "survival"))
+#' glioma <- coin::glioma |> dplyr::mutate(event = as.integer(event))
+#'
+#' # Two-sided: the chi-square statistic
+#' res <- censored_logrank_test(time, event = event, group = group, data = glioma)
+#' tidy(res)
+#'
+#' # One-sided: the z statistic
+#' res_lesser <- censored_logrank_test(
+#'   time,
+#'   event = event,
+#'   group = group,
+#'   data = glioma,
+#'   alternative = "lesser"
+#' )
+#' tidy(res_lesser)
 #' @export
 tidy.censored_logrank_test <- function(x, ...) {
   options <- x$options

@@ -73,24 +73,7 @@ An object with classes \code{"censored_logrank_test"} and
 \itemize{
 \item \code{code}: contains code in R and SAS for \code{\link[=translate]{translate()}}.
 \item \code{results}: a list with one element, the \code{\link[survival:survdiff]{survival::survdiff()}} result.
-\code{\link[=tidy]{tidy()}} turns it into a tibble with one row and the same columns as
-\code{\link[broom:tidy]{broom::tidy()}} gives for tests from \pkg{stats} (see
-\code{\link[broom:tidy.htest]{broom::tidy.htest()}}), without the estimate and confidence interval:
-\itemize{
-\item \code{statistic}: for two-sided tests, the chi-square statistic of
-\code{\link[survival:survdiff]{survival::survdiff()}}, which SAS also reports. For one-sided tests,
-the z statistic: the observed minus the expected number of events
-(with weights, if any) in the second arm, summed
-over the strata, divided by its standard deviation. A negative value
-means that the arm had fewer events than expected, i.e. a lower
-hazard than the reference arm.
-\item \code{p.value}: the p-value for \code{alternative}.
-\item \code{parameter} (only for two-sided tests): the degrees of freedom of the
-chi-square statistic.
-\item \code{method}: the name of the test, e.g. \code{"Stratified log-rank test"}.
-\item \code{alternative}: the alternative hypothesis, with the values of
-\pkg{stats}: \code{"two.sided"}, \code{"less"}, or \code{"greater"}.
-}
+Use \link[=tidy.censored_logrank_test]{tidy()} to get the test results.
 \item \code{data_characteristics}: characteristics of the data.
 \item \code{options}: records options that were used by the function.
 }
@@ -240,5 +223,6 @@ CAMIS Working Group. "R vs SAS: Weighted Log-Rank Tests."
 \url{https://psiaims.github.io/CAMIS/Comp/r-sas\%20weighted\%20logrank.html}
 }
 \seealso{
-\code{\link[survival:Surv]{survival::Surv()}}, \code{\link[survival:survdiff]{survival::survdiff()}}
+\code{\link[=tidy.censored_logrank_test]{tidy.censored_logrank_test()}}, \code{\link[survival:Surv]{survival::Surv()}},
+\code{\link[survival:survdiff]{survival::survdiff()}}
 }
