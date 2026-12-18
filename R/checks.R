@@ -99,17 +99,6 @@ check_whole_number_column <- function(x, col, arg, call = rlang::caller_env()) {
   invisible(NULL)
 }
 
-check_grouping_column <- function(x, col, arg, call = rlang::caller_env()) {
-  if (!is.factor(x) && !is.character(x)) {
-    cli::cli_abort(
-      "The {.arg {arg}} column {.field {col}} must be a factor or character
-       vector, not {.obj_type_friendly {x}}.",
-      call = call
-    )
-  }
-  invisible(NULL)
-}
-
 check_factor_column <- function(x, col, arg, call = rlang::caller_env()) {
   if (!is.factor(x)) {
     cli::cli_abort(

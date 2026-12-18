@@ -46,12 +46,9 @@ test_that("select_columns() checks the number of columns", {
 test_that("column type checks", {
   expect_null(check_numeric_column(1.5, "a", "x"))
   expect_null(check_whole_number_column(c(0, 1, NA), "a", "x"))
-  expect_null(check_grouping_column(letters, "a", "x"))
-  expect_null(check_grouping_column(factor("a"), "a", "x"))
 
   expect_snapshot(error = TRUE, check_numeric_column("a", "a", "x"))
   expect_snapshot(error = TRUE, check_whole_number_column(0.5, "a", "x"))
-  expect_snapshot(error = TRUE, check_grouping_column(1, "a", "x"))
 })
 
 test_that("check_factor_column() requires a factor", {

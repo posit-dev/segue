@@ -224,7 +224,7 @@
 
     Code
       res <- print(censored_logrank_test(time, event = event, group = group, data = glioma))
-    Message
+    Output
       Log-rank test (two-sided), reference: Control
       No missing values
 
@@ -233,7 +233,7 @@
     Code
       print(censored_logrank_test(time, event = event, group = group, data = glioma,
         strata = histology, alternative = "lesser", weights = "peto_peto"))
-    Message
+    Output
       Peto-Peto test (stratified, one-sided, lesser), reference: Control
       i There were 2 missing cases that were removed prior to analysis.
 
@@ -242,7 +242,7 @@
     Code
       print(censored_logrank_test(time, event = status, group = rx, data = colon,
         strata = sex))
-    Message
+    Output
       Log-rank test (stratified, two-sided)
       No missing values
 
@@ -259,8 +259,8 @@
       -- SAS Code template -----------------------------------------------------------
     Output
       proc lifetest data=&dsn;
-        time time*event(0);
-        strata group / test=logrank;
+        time &time*&censor(0);
+        strata &group / test=logrank;
       run;
 
 ---
@@ -278,8 +278,8 @@
       -- SAS Code template -----------------------------------------------------------
     Output
       proc lifetest data=&dsn;
-        time time*event(0);
-        strata histology sex / group=group test=fleming(1,0);
+        time &time*&censor(0);
+        strata &strata / group=&group test=fleming(1,0);
       run;
 
 ---
@@ -297,7 +297,7 @@
       -- SAS Code template -----------------------------------------------------------
     Output
       proc lifetest data=&dsn;
-        time time*status(0);
-        strata sex / group=rx test=logrank;
+        time &time*&censor(0);
+        strata &strata / group=&group test=logrank;
       run;
 

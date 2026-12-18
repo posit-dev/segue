@@ -95,14 +95,6 @@
       Error:
       ! The `x` column a must contain whole numbers.
 
----
-
-    Code
-      check_grouping_column(1, "a", "x")
-    Condition
-      Error:
-      ! The `x` column a must be a factor or character vector, not a number.
-
 # check_factor_column() requires a factor
 
     Code

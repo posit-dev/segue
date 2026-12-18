@@ -123,6 +123,7 @@
 #'   )
 #'   print(tidy(res_lesser))
 #' }
+#' @family Censored Survival Outcomes
 #' @export
 censored_logrank_test <- function(
   time,
@@ -211,9 +212,10 @@ censored_logrank_test <- function(
   }
 
   # ----------------------------------------------------------------------------
-  # The R and SAS code are templates with the user's column names and
-  # placeholders for the data (`data` in R, `&dsn` in SAS). The evaluated call
-  # uses the columns in `analysis` instead.
+  # The R code is a template with the user's column names and `data` for the
+  # data. The SAS code uses placeholders (`&time`, `&censor`, `&group`,
+  # `&strata`), as the SAS code of censored_survival_table() does. The
+  # evaluated call uses the columns in `analysis` instead.
 
   time_sym <- rlang::sym(time_col)
   event_sym <- rlang::sym(event_col)
@@ -240,14 +242,13 @@ censored_logrank_test <- function(
 
   # SAS code for Proc Lifetest. `(0)` gives the `event` value of censored rows.
   sas_test <- switch(weights, log_rank = "logrank", peto_peto = "fleming(1,0)")
-  sas_strata <- c(group_col, "/")
+  sas_strata <- c("&group", "/")
   if (length(strata) > 0) {
-    sas_strata <- c(strata, "/", paste0("group=", group_col))
+    sas_strata <- c("&strata", "/", "group=&group")
   }
   code_sas <- list(
     proc = "lifetest",
-    data = "&dsn",
-    time = paste0(time_col, "*", event_col, "(0)"),
+    time = "&time*&censor(0)",
     strata = c(sas_strata, paste0("test=", sas_test))
   )
 
@@ -499,7 +500,12 @@ print.censored_logrank_test <- function(x, ...) {
   if (!is.null(x$options$reference_level)) {
     reference <- paste0(", reference: ", x$options$reference_level)
   }
-  cli::cli_inform("{test} ({details}){reference}")
-  report_missing_simple(x)
+  # Everything goes to stdout: cli formats the text, and cat_line() writes it.
+  cli::cat_line(
+    c(
+      cli::format_inline("{test} ({details}){reference}"),
+      format_missing_simple(x)
+    )
+  )
   invisible(x)
 }

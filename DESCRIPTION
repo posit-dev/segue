@@ -21,12 +21,12 @@ Depends: R (>= 4.1.0)
 Imports: 
     broom,
     cli,
+    dplyr,
     purrr,
     rlang (>= 1.2.0),
     tidyselect
 Suggests: 
     coin,
-    dplyr,
     haven (>= 2.6.0),
     modeldata,
     spelling,
