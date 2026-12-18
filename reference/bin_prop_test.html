@@ -136,7 +136,7 @@ x)\) and \(P(X \ge x)\).</p></li>
 </ol><ul><li><p><code><a href="https://rdrr.io/r/stats/binom.test.html" class="external-link">binom.test()</a></code> returns whichever tail you ask for.</p></li>
 <li><p><code>Proc Freq</code> keeps only the smaller tail, in variables <code>XPL_BIN</code> or
 <code>XPR_BIN</code>, and leaves the other variable missing.</p></li>
-</ul><ol><li><p>Two-sided p-values.\</p></li>
+</ul><ol><li><p>Two-sided p-values.</p></li>
 </ol><ul><li><p><code><a href="https://rdrr.io/r/stats/binom.test.html" class="external-link">binom.test()</a></code> uses the “minlike” method (short for
 “minimum likelihood”): it adds the probabilities of every outcome no
 more likely than the observed one.</p></li>
@@ -229,16 +229,18 @@ Intervals for Discrete Data.” <em>The R Journal</em> 2 (1): 53–58.
 
     <div id="ref-examples">
     <h2>Examples</h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">cog_ability</span> <span class="op">&lt;-</span> <span class="fu">modeldata</span><span class="fu">::</span><span class="va"><a href="https://modeldata.tidymodels.org/reference/ad_data.html" class="external-link">ad_data</a></span><span class="op">$</span><span class="va">Class</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">cog_ability</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu">rlang</span><span class="fu">::</span><span class="fu"><a href="https://rlang.r-lib.org/reference/is_installed.html" class="external-link">is_installed</a></span><span class="op">(</span><span class="st">"modeldata"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">cog_ability</span> <span class="op">&lt;-</span> <span class="fu">modeldata</span><span class="fu">::</span><span class="va"><a href="https://modeldata.tidymodels.org/reference/ad_data.html" class="external-link">ad_data</a></span><span class="op">$</span><span class="va">Class</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">cog_ability</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">test_res</span> <span class="op">&lt;-</span> <span class="fu">bin_prop_test</span><span class="op">(</span><span class="va">cog_ability</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">test_res</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>  <span class="co"># Can be tidied to obtain a tibble of results:</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">test_res</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Factor w/ 2 levels "Impaired","Control": 2 2 2 2 2 1 2 2 2 1 ...</span>
-<span class="r-in"><span><span class="va">test_res</span> <span class="op">&lt;-</span> <span class="fu">bin_prop_test</span><span class="op">(</span><span class="va">cog_ability</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">test_res</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Testing a Single Binomial Proportion via exact Test</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> No missing values</span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Can be tidied to obtain a tibble of results:</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">test_res</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 8</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimate statistic  p.value parameter conf.low conf.high method    alternative</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      </span>
