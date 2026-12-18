@@ -14,3 +14,4 @@
 ^AGENTS\.md$
 ^\.panache-cache$
 ^\.claude$
+^\.DS_Store

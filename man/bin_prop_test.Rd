@@ -43,8 +43,8 @@ and must be one of \code{"two_sided"}, \code{"greater"}, or \code{"lesser"}.}
 }
 \value{
 A \link[=segue_object]{segue object} with classes \code{"bin_prop_test"} and
-\code{"segue_object"}. \code{results} is an \code{htest} object. \code{data_characteristics}
-has these elements:
+\code{"segue_object"}. \code{results} is a list with one \code{htest} object.
+\code{data_characteristics} has these elements:
 \itemize{
 \item \code{missing}: The number of missing values that were removed.
 \item \code{events}: The number of events.
@@ -83,7 +83,7 @@ x)}{P(X <= x)} and \eqn{P(X \ge x)}{P(X >= x)}.
 \code{XPR_BIN}, and leaves the other variable missing.
 }
 \enumerate{
-\item Two-sided p-values.\
+\item Two-sided p-values.
 }
 \itemize{
 \item \code{\link[=binom.test]{binom.test()}} uses the “minlike” method (short for
@@ -195,15 +195,15 @@ ranging from -1.2e-15 to 8.3e-16.
 }
 }
 \examples{
-\dontshow{if (rlang::is_installed("modeldata")) withAutoprint(\{ # examplesIf}
-cog_ability <- modeldata::ad_data$Class
-str(cog_ability)
-test_res <- bin_prop_test(cog_ability)
-test_res
+if (rlang::is_installed("modeldata")) {
+  cog_ability <- modeldata::ad_data$Class
+  str(cog_ability)
+  test_res <- bin_prop_test(cog_ability)
+  print(test_res)
 
-# Can be tidied to obtain a tibble of results:
-tidy(test_res)
-\dontshow{\}) # examplesIf}
+  # Can be tidied to obtain a tibble of results:
+  print(tidy(test_res))
+}
 }
 \references{
 Agresti, A. 2013. \emph{Categorical Data Analysis}. John Wiley and

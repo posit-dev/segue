@@ -8,17 +8,18 @@
 #'
 #' @section Elements:
 #' - `code`: A list with two elements, which [translate()] prints:
-#'   - `r`: The call to the \pkg{R} function that computed the results, or
-#'     `NULL` when there is no \pkg{R} equivalent.
-#'   - `sas`: A list of arguments to [sas_proc()] for the equivalent
-#'     \pkg{SAS} code, or an empty list when there is no \pkg{SAS}
+#'   - `r`: A list of calls to the \pkg{R} functions that computed the
+#'     results, one per analysis, or an empty list when there is no \pkg{R}
+#'     equivalent.
+#'   - `sas`: A list with one list of arguments to [sas_proc()] per
+#'     \pkg{SAS} procedure, or an empty list when there is no \pkg{SAS}
 #'     equivalent. The code uses placeholders, such as `&dsn` and `&var`, for
 #'     the names of the data set and the variables.
-#' - `results`: The object from the \pkg{R} function that computed the
-#'   results, as it was returned. For example, an `htest` list from
-#'   [stats::binom.test()] or an S4 object from \pkg{coin}. Some functions
-#'   adjust these results in their [tidy()] method. The help page of each function describes these
-#'   adjustments.
+#' - `results`: A list with one element per call in `code$r`: the object from
+#'   the \pkg{R} function, as it was returned. For example, an `htest` list
+#'   from [stats::binom.test()] or an S4 object from \pkg{coin}. Some
+#'   functions adjust these results in their [tidy()] method. The help page of
+#'   each function describes these adjustments.
 #' - `options`: A named list of the option values that the function used. The
 #'   names are the argument names of the segue function, not of the \pkg{R}
 #'   function that computed the results.
@@ -34,12 +35,14 @@
 #' - [tidy()]: Returns the results as a tibble.
 #' - [translate()]: Shows the \pkg{R} and \pkg{SAS} code for the analysis.
 #'
-#' @examplesIf rlang::is_installed("modeldata")
-#' res <- bin_prop_test(modeldata::ad_data$Class)
-#' class(res)
-#' names(res)
-#' res$options
-#' res$data_characteristics
+#' @examples
+#' if (rlang::is_installed("modeldata")) {
+#'   res <- bin_prop_test(modeldata::ad_data$Class)
+#'   print(class(res))
+#'   print(names(res))
+#'   print(res$options)
+#'   print(res$data_characteristics)
+#' }
 #' @name segue_object
 NULL
 
@@ -62,19 +65,37 @@ new_segue <- function(
       call = call
     )
   }
-  if (!is.null(code$r) & !rlang::is_call(code$r)) {
+  if (!is.list(code$r)) {
     cli::cli_abort(
-      "The {.val r} element of {.arg code} should be a call or NULL,
+      "The {.val r} element of {.arg code} should be a list of calls,
        not {.obj_type_friendly {code$r}}.",
       call = call
     )
   }
+  for (cl in code$r) {
+    if (!rlang::is_call(cl)) {
+      cli::cli_abort(
+        "Each element of {.code code$r} should be a call,
+         not {.obj_type_friendly {cl}}.",
+        call = call
+      )
+    }
+  }
   if (!is.list(code$sas)) {
     cli::cli_abort(
-      "The {.arg sas} element of {.arg code} argument should be a list,
-       not {.obj_type_friendly {code$sas}}",
+      "The {.val sas} element of {.arg code} should be a list,
+       not {.obj_type_friendly {code$sas}}.",
       call = call
     )
+  }
+  for (proc_args in code$sas) {
+    if (!is.list(proc_args)) {
+      cli::cli_abort(
+        "Each element of {.code code$sas} should be a list of {.fn sas_proc}
+         arguments, not {.obj_type_friendly {proc_args}}.",
+        call = call
+      )
+    }
   }
 
   if (!is.list(options)) {
@@ -85,11 +106,17 @@ new_segue <- function(
     )
   }
 
-  # S4 results come from engines such as coin.
-  if (!is.list(results) && !isS4(results)) {
+  if (!rlang::is_bare_list(results)) {
     cli::cli_abort(
-      "The {.arg results} argument should be a list or an S4 object,
+      "The {.arg results} argument should be a list,
        not {.obj_type_friendly {results}}.",
+      call = call
+    )
+  }
+  if (length(results) != length(code$r)) {
+    cli::cli_abort(
+      "The {.arg results} argument should have one element per call in
+       {.code code$r} ({length(code$r)}), not {length(results)}.",
       call = call
     )
   }
@@ -116,16 +143,19 @@ new_segue <- function(
 
 #' Turn a segue Object into a Tidy Tibble
 #'
-#' This method tidies the original result, if it can.
+#' This method tidies the original results, if it can, with one row per
+#' result.
 #'
 #' @inheritParams generics::tidy
 #'
 #' @return A tibble.
-#' @examplesIf rlang::is_installed("modeldata")
-#' cog_ability <- modeldata::ad_data$Class
-#' test_res <- bin_prop_test(cog_ability)
-#' tidy(test_res)
+#' @examples
+#' if (rlang::is_installed("modeldata")) {
+#'   cog_ability <- modeldata::ad_data$Class
+#'   test_res <- bin_prop_test(cog_ability)
+#'   print(tidy(test_res))
+#' }
 #' @export
 tidy.segue_object <- function(x, ...) {
-  broom::tidy(x$results, ...)
+  purrr::map(x$results, \(res) broom::tidy(res, ...)) |> purrr::list_rbind()
 }

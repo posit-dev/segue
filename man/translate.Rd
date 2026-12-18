@@ -24,10 +24,10 @@ translate(x, ...)
 Show Code in \pkg{R} and \pkg{SAS} for an Analysis
 }
 \examples{
-\dontshow{if (rlang::is_installed("modeldata")) withAutoprint(\{ # examplesIf}
-cog_ability <- modeldata::ad_data$Class
-str(cog_ability)
-test_res <- bin_prop_test(cog_ability)
-translate(test_res)
-\dontshow{\}) # examplesIf}
+if (rlang::is_installed("modeldata")) {
+  cog_ability <- modeldata::ad_data$Class
+  str(cog_ability)
+  test_res <- bin_prop_test(cog_ability)
+  translate(test_res)
+}
 }
