@@ -6,13 +6,15 @@
 #' @family Numeric Outcomes
 #' @param outcome One numeric column of `data` for the outcome. Uses
 #'  <[`tidy-select`][tidyselect::language]> to specify the value.
-#' @param group One factor or character column of `data` for the groups. Uses
+#' @param group One factor column of `data` for the groups. Uses
 #'  <[`tidy-select`][tidyselect::language]> to specify the value.
 #' @param data A data frame.
 #' @param ... Not currently used.
-#' @param strata One factor or character column of `data` for the strata. Uses
-#'  <[`tidy-select`][tidyselect::language]> to specify the value. Use only with
-#'  `method = "wilcoxon_stratified"`.
+#' @param strata One or more factor columns of `data` that define the strata,
+#'  e.g. `c(STRAT1, STRAT2)`. With several columns, each combination of their
+#'  levels that occurs in the data is a stratum. Uses
+#'  <[`tidy-select`][tidyselect::language]> to specify the values. Use only
+#'  with `method = "wilcoxon_stratified"`.
 #' @param method A single character string with possible values:
 #'   - `"wilcoxon"`: The Wilcoxon rank-sum test via [coin::wilcox_test()].
 #'     The `group` argument must have two levels.
@@ -31,11 +33,16 @@
 #' sum gives the Wilcoxon statistic, which sets the sign of \eqn{Z} and the
 #' direction of `alternative`. See Details below. Used only with
 #' `method = "wilcoxon"`.
+#' @param na_rm A single logical. If `TRUE` (the default), rows with missing
+#'   values in the `outcome`, `group`, or `strata` columns are removed, and
+#'   their number is reported. Missing values in other columns of `data` don't
+#'   matter. If `FALSE`, missing values in these columns are an error.
 #'
 #' @details
 #'
-#' Rows with a missing value in the outcome, group, or strata column are
-#' removed before the analysis, as \pkg{SAS} does for the analysis variables.
+#' With `na_rm = TRUE`, rows with a missing value in the outcome, group, or
+#' strata columns are removed before the analysis, as \pkg{SAS} does for the
+#' analysis variables.
 #' In \pkg{SAS}, the order of the group levels follows the `ORDER=` option
 #' (formatted values by default). In \pkg{R}, it follows the order of the
 #' factor levels.
@@ -99,6 +106,12 @@
 #'   reference group.
 #' - **Null distribution**: \pkg{SAS} has only the asymptotic test. The exact
 #'   and Monte Carlo versions from \pkg{coin} have no \pkg{SAS} code.
+#' - **Several strata columns**: The strata are all combinations of their
+#'   levels that occur in the data. The \pkg{R} code crosses the columns with
+#'   `interaction(..., drop = TRUE)`, in both the formula and the scores. A
+#'   formula such as `y ~ x | s1 * s2` would not work: \pkg{coin} would use
+#'   only `s1`. In the \pkg{SAS} code, `&strata` stands for the strata
+#'   variables joined with `*`, as in `tables s1*s2*group*var`.
 #'
 #' ## Kruskal-Wallis test
 #'
@@ -117,41 +130,44 @@
 #' - **Alternative**: The test is two-sided only.
 #'
 #' @return A [segue object][segue_object] with classes `"numeric_rank_test"`
-#' and `"segue_object"`. `results` is the object from \pkg{coin}, without the
-#' continuity correction. `data_characteristics` has these elements:
+#' and `"segue_object"`. `results` is a list with one element, the object from
+#' \pkg{coin}, without the continuity correction. `data_characteristics` has these elements:
 #'   - `missing`: The number of rows removed because of missing values.
 #'   - `total`: The number of rows used in the analysis.
 #'   - `groups`: The number of group levels.
-#'   - `strata`: The number of strata, or 1 when there are none.
+#'   - `strata`: The number of strata (combinations of the strata columns'
+#'     levels in the data), or 1 when there are none.
 #'   - `reference`: The reference group when `method = "wilcoxon"`, or `NULL`
 #'     for the other methods.
-#' @examplesIf rlang::is_installed(c("coin", "modeldata"))
-#' ad_data <- modeldata::ad_data
-#' res <- numeric_rank_test(tau, group = Class, data = ad_data)
-#' res
+#' @examples
+#' if (rlang::is_installed(c("coin", "modeldata"))) {
+#'   ad_data <- modeldata::ad_data
+#'   res <- numeric_rank_test(tau, group = Class, data = ad_data)
+#'   print(res)
 #'
-#' # Can be tidied to obtain a tibble of results:
-#' tidy(res)
+#'   # Can be tidied to obtain a tibble of results:
+#'   print(tidy(res))
 #'
-#' # Show the equivalent R and SAS code:
-#' translate(res)
+#'   # Show the equivalent R and SAS code:
+#'   translate(res)
 #'
-#' numeric_rank_test(
-#'   tau,
-#'   group = Class,
-#'   data = ad_data,
-#'   strata = Genotype,
-#'   method = "wilcoxon_stratified"
-#' ) |>
-#'   tidy()
+#'   res_strat <- numeric_rank_test(
+#'     tau,
+#'     group = Class,
+#'     data = ad_data,
+#'     strata = Genotype,
+#'     method = "wilcoxon_stratified"
+#'   )
+#'   print(tidy(res_strat))
 #'
-#' numeric_rank_test(
-#'   tau,
-#'   group = Genotype,
-#'   data = ad_data,
-#'   method = "kruskal_wallis"
-#' ) |>
-#'   tidy()
+#'   res_kw <- numeric_rank_test(
+#'     tau,
+#'     group = Genotype,
+#'     data = ad_data,
+#'     method = "kruskal_wallis"
+#'   )
+#'   print(tidy(res_kw))
+#' }
 #' @seealso [coin::wilcox_test()], [coin::independence_test()],
 #' [coin::kruskal_test()]
 #' @references
@@ -182,12 +198,12 @@ numeric_rank_test <- function(
   method = c("wilcoxon", "wilcoxon_stratified", "kruskal_wallis"),
   alternative = "two_sided",
   distribution = c("asymptotic", "exact", "approximate"),
-  reference_choice = c("smaller", "first")
+  reference_choice = c("smaller", "first"),
+  na_rm = TRUE
 ) {
   rlang::check_installed("coin")
-  if (!is.data.frame(data)) {
-    rlang::stop_input_type(data, "a data frame")
-  }
+  rlang::check_dots_empty()
+  rlang::check_data_frame(data)
   method <- rlang::arg_match(
     method,
     c("wilcoxon", "wilcoxon_stratified", "kruskal_wallis")
@@ -199,25 +215,23 @@ numeric_rank_test <- function(
   )
   reference_given <- !missing(reference_choice)
   reference_choice <- rlang::arg_match(reference_choice, c("smaller", "first"))
+  rlang::check_bool(na_rm)
 
-  outcome_col <- select_single_column(rlang::enquo(outcome), data, "outcome")
-  group_col <- select_single_column(rlang::enquo(group), data, "group")
-  strata_quo <- rlang::enquo(strata)
-  has_strata <- !rlang::quo_is_null(strata_quo)
-  strata_col <- NULL
-  if (has_strata) {
-    strata_col <- select_single_column(strata_quo, data, "strata")
-  }
+  outcome_col <- select_columns(rlang::enquo(outcome), data, "outcome")
+  group_col <- select_columns(rlang::enquo(group), data, "group")
+  strata_cols <- select_columns(
+    rlang::enquo(strata),
+    data,
+    "strata",
+    min = 0,
+    max = Inf
+  )
+  has_strata <- length(strata_cols) > 0
 
-  if (!is.numeric(data[[outcome_col]])) {
-    cli::cli_abort(
-      "The {.arg outcome} column {.field {outcome_col}} must be numeric, not
-       {.obj_type_friendly {data[[outcome_col]]}}."
-    )
-  }
-  check_grouping_column(data[[group_col]], group_col, "group")
-  if (has_strata) {
-    check_grouping_column(data[[strata_col]], strata_col, "strata")
+  check_numeric_column(data[[outcome_col]], outcome_col, "outcome")
+  check_factor_column(data[[group_col]], group_col, "group")
+  for (col in strata_cols) {
+    check_factor_column(data[[col]], col, "strata")
   }
 
   if (method == "wilcoxon_stratified" && !has_strata) {
@@ -252,7 +266,6 @@ numeric_rank_test <- function(
        {.code method = 'wilcoxon'}, not {.code method = '{method}'}."
     )
   }
-  rlang::check_dots_empty()
 
   # ----------------------------------------------------------------------------
   # Spit out options
@@ -261,7 +274,7 @@ numeric_rank_test <- function(
     method = method,
     outcome = outcome_col,
     group = group_col,
-    strata = strata_col,
+    strata = strata_cols,
     alternative = alternative,
     distribution = distribution,
     reference_choice = reference_choice
@@ -275,21 +288,24 @@ numeric_rank_test <- function(
   # ----------------------------------------------------------------------------
   # Account for missing data (complete cases over the columns used)
 
-  analysis_cols <- c(outcome_col, group_col, strata_col)
+  analysis_cols <- c(outcome_col, group_col, strata_cols)
   analysis_data <- as.data.frame(data)[, analysis_cols, drop = FALSE]
+  if (!na_rm) {
+    check_no_missing(analysis_data, analysis_cols)
+  }
   is_complete <- stats::complete.cases(analysis_data)
   num_missing <- sum(!is_complete)
   analysis_data <- analysis_data[is_complete, , drop = FALSE]
   rownames(analysis_data) <- NULL
 
-  analysis_data[[group_col]] <- droplevels(factor(analysis_data[[group_col]]))
+  analysis_data[[group_col]] <- droplevels(analysis_data[[group_col]])
   num_groups <- nlevels(analysis_data[[group_col]])
   num_strata <- 1L
   if (has_strata) {
-    analysis_data[[strata_col]] <- droplevels(factor(analysis_data[[
-      strata_col
-    ]]))
-    num_strata <- nlevels(analysis_data[[strata_col]])
+    for (col in strata_cols) {
+      analysis_data[[col]] <- droplevels(analysis_data[[col]])
+    }
+    num_strata <- nlevels(interaction(analysis_data[strata_cols], drop = TRUE))
   }
   check_group_levels(num_groups, method, group_col)
 
@@ -324,7 +340,7 @@ numeric_rank_test <- function(
   res <- new_segue(
     code = orig_res$code,
     options = opts,
-    results = orig_res$results,
+    results = list(orig_res$results),
     data_characteristics = list(
       missing = num_missing,
       total = nrow(analysis_data),
@@ -340,11 +356,12 @@ numeric_rank_test <- function(
 #' @export
 print.numeric_rank_test <- function(x, ...) {
   test_label <- rank_test_labels[[x$options$method]]
-  cli::cli_inform(
-    "Testing for differences in {x$options$outcome} between
-     {x$options$group} levels via the {test_label} test"
+  header <- paste(
+    "Testing for differences in {x$options$outcome} between",
+    "{x$options$group} levels via the {test_label} test"
   )
-  report_missing_simple(x)
+  cli::cat_line(cli::format_inline(header))
+  cli::cat_line(format_missing_simple(x))
   invisible(x)
 }
 
@@ -353,13 +370,14 @@ tidy.numeric_rank_test <- function(x, ...) {
   rlang::check_dots_empty()
   rlang::check_installed("coin")
   method <- x$options$method
-  statistic <- as.numeric(coin::statistic(x$results))
-  p_value <- as.numeric(coin::pvalue(x$results))
+  fit <- x$results[[1]]
+  statistic <- as.numeric(coin::statistic(fit))
+  p_value <- as.numeric(coin::pvalue(fit))
 
   # SAS applies a continuity correction to the asymptotic Wilcoxon test by
   # default; coin does not.
   if (method == "wilcoxon" && x$options$distribution == "asymptotic") {
-    statistic <- sas_corrected_z(x$results)
+    statistic <- sas_corrected_z(fit)
     p_value <- normal_p_value(statistic, x$options$alternative)
   }
 
@@ -397,17 +415,6 @@ sas_npar1way_exact <- list(
   exact = "wilcoxon",
   approximate = "wilcoxon / mc"
 )
-
-check_grouping_column <- function(x, col, arg, call = rlang::caller_env()) {
-  if (!is.factor(x) && !is.character(x)) {
-    cli::cli_abort(
-      "The {.arg {arg}} column {.field {col}} must be a factor or character
-       vector, not {.obj_type_friendly {x}}.",
-      call = call
-    )
-  }
-  invisible(NULL)
-}
 
 check_group_levels <- function(
   num_groups,
@@ -484,17 +491,20 @@ normal_p_value <- function(z, alternative) {
 #'   \pkg{coin} passes to `ytrafo`. It returns the scores as a one-column
 #'   matrix.
 #' @seealso [numeric_rank_test()]
-#' @examplesIf rlang::is_installed("coin")
-#' dat <- data.frame(
-#'   y = c(1.2, 3.4, 2.2, 5.1, 4.4, 6.0, 8.1, 7.3),
-#'   g = factor(rep(c("a", "b"), 4)),
-#'   s = factor(rep(c("s1", "s2"), each = 4))
-#' )
-#' coin::independence_test(
-#'   y ~ g | s,
-#'   data = dat,
-#'   ytrafo = van_elteren_trafo(dat$s)
-#' )
+#' @examples
+#' if (rlang::is_installed("coin")) {
+#'   dat <- data.frame(
+#'     y = c(1.2, 3.4, 2.2, 5.1, 4.4, 6.0, 8.1, 7.3),
+#'     g = factor(rep(c("a", "b"), 4)),
+#'     s = factor(rep(c("s1", "s2"), each = 4))
+#'   )
+#'   res <- coin::independence_test(
+#'     y ~ g | s,
+#'     data = dat,
+#'     ytrafo = van_elteren_trafo(dat$s)
+#'   )
+#'   print(res)
+#' }
 #' @keywords internal
 #' @export
 van_elteren_trafo <- function(strata) {
@@ -549,7 +559,7 @@ numeric_rank_test_wilcoxon <- function(
   )
   sas_code$exact <- sas_npar1way_exact[[settings$distribution]]
 
-  list(results = res, code = list(r = cl, sas = sas_code))
+  list(results = res, code = list(r = list(cl), sas = list(sas_code)))
 }
 
 numeric_rank_test_wilcoxon_stratified <- function(
@@ -557,17 +567,33 @@ numeric_rank_test_wilcoxon_stratified <- function(
   options = list(),
   settings = list()
 ) {
+  # coin uses only the first variable of a block term such as `s1 * s2`, so
+  # several strata columns are crossed with interaction().
+  block <- rlang::sym(settings$strata[[1]])
+  block_data <- rlang::call2("[[", quote(data), settings$strata[[1]])
+  if (length(settings$strata) > 1) {
+    block <- rlang::call2(
+      "interaction",
+      !!!rlang::syms(settings$strata),
+      drop = TRUE
+    )
+    strata_data <- purrr::map(
+      settings$strata,
+      \(col) rlang::call2("[[", quote(data), col)
+    )
+    block_data <- rlang::call2("interaction", !!!strata_data, drop = TRUE)
+  }
   rank_formula <- rlang::call2(
     "~",
     rlang::sym(settings$outcome),
-    rlang::call2("|", rlang::sym(settings$group), rlang::sym(settings$strata))
+    rlang::call2("|", rlang::sym(settings$group), block)
   )
   # coin::wilcox_test() ignores `ytrafo`, so use coin::independence_test()
   # with van Elteren's scores.
   van_elteren_call <- rlang::call2(
     "van_elteren_trafo",
     .ns = "segue",
-    rlang::call2("[[", quote(data), settings$strata)
+    block_data
   )
   cl <- rlang::call2(
     "independence_test",
@@ -589,15 +615,16 @@ numeric_rank_test_wilcoxon_stratified <- function(
   # PROC FREQ reports the van Elteren chi-square (Z^2) as the "Row Mean Scores
   # Differ" CMH statistic, which is two-sided. It has no option for
   # `alternative` and no exact or Monte Carlo version of this test.
+  # `&strata` stands for all strata variables, joined with `*`.
   sas_code <- list()
   if (settings$distribution == "asymptotic") {
-    sas_code <- list(
+    sas_code <- list(list(
       proc = "freq",
       tables = "&strata*&group*&var / cmh2 scores=modridit noprint"
-    )
+    ))
   }
 
-  list(results = res, code = list(r = cl, sas = sas_code))
+  list(results = res, code = list(r = list(cl), sas = sas_code))
 }
 
 numeric_rank_test_kruskal_wallis <- function(
@@ -635,5 +662,5 @@ numeric_rank_test_kruskal_wallis <- function(
   )
   sas_code$exact <- sas_npar1way_exact[[settings$distribution]]
 
-  list(results = res, code = list(r = cl, sas = sas_code))
+  list(results = res, code = list(r = list(cl), sas = list(sas_code)))
 }

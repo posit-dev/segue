@@ -23,18 +23,19 @@ the stratum size plus one. With these scores, a stratified
 \pkg{SAS}, these are the \code{scores=modridit} scores of \verb{Proc Freq}.
 }
 \examples{
-\dontshow{if (rlang::is_installed("coin")) withAutoprint(\{ # examplesIf}
-dat <- data.frame(
-  y = c(1.2, 3.4, 2.2, 5.1, 4.4, 6.0, 8.1, 7.3),
-  g = factor(rep(c("a", "b"), 4)),
-  s = factor(rep(c("s1", "s2"), each = 4))
-)
-coin::independence_test(
-  y ~ g | s,
-  data = dat,
-  ytrafo = van_elteren_trafo(dat$s)
-)
-\dontshow{\}) # examplesIf}
+if (rlang::is_installed("coin")) {
+  dat <- data.frame(
+    y = c(1.2, 3.4, 2.2, 5.1, 4.4, 6.0, 8.1, 7.3),
+    g = factor(rep(c("a", "b"), 4)),
+    s = factor(rep(c("s1", "s2"), each = 4))
+  )
+  res <- coin::independence_test(
+    y ~ g | s,
+    data = dat,
+    ytrafo = van_elteren_trafo(dat$s)
+  )
+  print(res)
+}
 }
 \seealso{
 \code{\link[=numeric_rank_test]{numeric_rank_test()}}

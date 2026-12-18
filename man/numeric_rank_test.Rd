@@ -13,23 +13,26 @@ numeric_rank_test(
   method = c("wilcoxon", "wilcoxon_stratified", "kruskal_wallis"),
   alternative = "two_sided",
   distribution = c("asymptotic", "exact", "approximate"),
-  reference_choice = c("smaller", "first")
+  reference_choice = c("smaller", "first"),
+  na_rm = TRUE
 )
 }
 \arguments{
 \item{outcome}{One numeric column of \code{data} for the outcome. Uses
 <\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
 
-\item{group}{One factor or character column of \code{data} for the groups. Uses
+\item{group}{One factor column of \code{data} for the groups. Uses
 <\code{\link[tidyselect:language]{tidy-select}}> to specify the value.}
 
 \item{data}{A data frame.}
 
 \item{...}{Not currently used.}
 
-\item{strata}{One factor or character column of \code{data} for the strata. Uses
-<\code{\link[tidyselect:language]{tidy-select}}> to specify the value. Use only with
-\code{method = "wilcoxon_stratified"}.}
+\item{strata}{One or more factor columns of \code{data} that define the strata,
+e.g. \code{c(STRAT1, STRAT2)}. With several columns, each combination of their
+levels that occurs in the data is a stratum. Uses
+<\code{\link[tidyselect:language]{tidy-select}}> to specify the values. Use only
+with \code{method = "wilcoxon_stratified"}.}
 
 \item{method}{A single character string with possible values:
 \itemize{
@@ -54,16 +57,22 @@ Carlo resampling). The Kruskal-Wallis test does not allow \code{"exact"}.}
 sum gives the Wilcoxon statistic, which sets the sign of \eqn{Z} and the
 direction of \code{alternative}. See Details below. Used only with
 \code{method = "wilcoxon"}.}
+
+\item{na_rm}{A single logical. If \code{TRUE} (the default), rows with missing
+values in the \code{outcome}, \code{group}, or \code{strata} columns are removed, and
+their number is reported. Missing values in other columns of \code{data} don't
+matter. If \code{FALSE}, missing values in these columns are an error.}
 }
 \value{
 A \link[=segue_object]{segue object} with classes \code{"numeric_rank_test"}
-and \code{"segue_object"}. \code{results} is the object from \pkg{coin}, without the
-continuity correction. \code{data_characteristics} has these elements:
+and \code{"segue_object"}. \code{results} is a list with one element, the object from
+\pkg{coin}, without the continuity correction. \code{data_characteristics} has these elements:
 \itemize{
 \item \code{missing}: The number of rows removed because of missing values.
 \item \code{total}: The number of rows used in the analysis.
 \item \code{groups}: The number of group levels.
-\item \code{strata}: The number of strata, or 1 when there are none.
+\item \code{strata}: The number of strata (combinations of the strata columns'
+levels in the data), or 1 when there are none.
 \item \code{reference}: The reference group when \code{method = "wilcoxon"}, or \code{NULL}
 for the other methods.
 }
@@ -73,8 +82,9 @@ Tests whether the distribution of a numeric outcome differs between groups
 using rank-based statistics such as the Wilcoxon test.
 }
 \details{
-Rows with a missing value in the outcome, group, or strata column are
-removed before the analysis, as \pkg{SAS} does for the analysis variables.
+With \code{na_rm = TRUE}, rows with a missing value in the outcome, group, or
+strata columns are removed before the analysis, as \pkg{SAS} does for the
+analysis variables.
 In \pkg{SAS}, the order of the group levels follows the \verb{ORDER=} option
 (formatted values by default). In \pkg{R}, it follows the order of the
 factor levels.
@@ -139,6 +149,12 @@ reports \eqn{Z} from \pkg{coin}, with the first factor level as the
 reference group.
 \item \strong{Null distribution}: \pkg{SAS} has only the asymptotic test. The exact
 and Monte Carlo versions from \pkg{coin} have no \pkg{SAS} code.
+\item \strong{Several strata columns}: The strata are all combinations of their
+levels that occur in the data. The \pkg{R} code crosses the columns with
+\code{interaction(..., drop = TRUE)}, in both the formula and the scores. A
+formula such as \code{y ~ x | s1 * s2} would not work: \pkg{coin} would use
+only \code{s1}. In the \pkg{SAS} code, \verb{&strata} stands for the strata
+variables joined with \code{*}, as in \verb{tables s1*s2*group*var}.
 }
 }
 
@@ -161,34 +177,34 @@ an error.
 }
 }
 \examples{
-\dontshow{if (rlang::is_installed(c("coin", "modeldata"))) withAutoprint(\{ # examplesIf}
-ad_data <- modeldata::ad_data
-res <- numeric_rank_test(tau, group = Class, data = ad_data)
-res
+if (rlang::is_installed(c("coin", "modeldata"))) {
+  ad_data <- modeldata::ad_data
+  res <- numeric_rank_test(tau, group = Class, data = ad_data)
+  print(res)
 
-# Can be tidied to obtain a tibble of results:
-tidy(res)
+  # Can be tidied to obtain a tibble of results:
+  print(tidy(res))
 
-# Show the equivalent R and SAS code:
-translate(res)
+  # Show the equivalent R and SAS code:
+  translate(res)
 
-numeric_rank_test(
-  tau,
-  group = Class,
-  data = ad_data,
-  strata = Genotype,
-  method = "wilcoxon_stratified"
-) |>
-  tidy()
+  res_strat <- numeric_rank_test(
+    tau,
+    group = Class,
+    data = ad_data,
+    strata = Genotype,
+    method = "wilcoxon_stratified"
+  )
+  print(tidy(res_strat))
 
-numeric_rank_test(
-  tau,
-  group = Genotype,
-  data = ad_data,
-  method = "kruskal_wallis"
-) |>
-  tidy()
-\dontshow{\}) # examplesIf}
+  res_kw <- numeric_rank_test(
+    tau,
+    group = Genotype,
+    data = ad_data,
+    method = "kruskal_wallis"
+  )
+  print(tidy(res_kw))
+}
 }
 \references{
 Hollander, M., Wolfe, D. A., and Chicken, E. 2014. \emph{Nonparametric

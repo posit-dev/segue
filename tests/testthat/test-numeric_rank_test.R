@@ -12,7 +12,7 @@ test_that("numeric_rank_test() returns a segue object", {
       method = "wilcoxon",
       outcome = "y",
       group = "g",
-      strata = NULL,
+      strata = character(0),
       alternative = "two_sided",
       distribution = "asymptotic",
       reference_choice = "smaller"
@@ -22,9 +22,9 @@ test_that("numeric_rank_test() returns a segue object", {
     res$data_characteristics,
     list(missing = 1L, total = 11L, groups = 2L, strata = 1L, reference = "b")
   )
-  expect_s4_class(res$results, "ScalarIndependenceTest")
+  expect_s4_class(res$results[[1]], "ScalarIndependenceTest")
   expect_equal(
-    res$code$r,
+    res$code$r[[1]],
     rlang::call2(
       "wilcox_test",
       .ns = "coin",
@@ -43,7 +43,7 @@ test_that("numeric_rank_test() selects columns with tidyselect", {
   res_chr <- numeric_rank_test("y", tidyselect::starts_with("g"), data = df)
 
   expect_equal(res_chr$options, res$options)
-  expect_equal(res_chr$code$r, res$code$r)
+  expect_equal(res_chr$code$r[[1]], res$code$r[[1]])
 })
 
 test_that("numeric_rank_test() can use method = 'wilcoxon'", {
@@ -70,7 +70,7 @@ test_that("numeric_rank_test() can use method = 'wilcoxon'", {
     )$p.value
   )
   expect_equal(
-    res$code$sas,
+    res$code$sas[[1]],
     list(
       proc = "npar1way",
       options = "wilcoxon",
@@ -129,7 +129,7 @@ test_that("numeric_rank_test() uses coin's p-value for exact tests", {
     stats::wilcox.test(y ~ g, data = complete, exact = TRUE)$p.value
   )
   expect_equal(
-    res$code$r,
+    res$code$r[[1]],
     rlang::call2(
       "wilcox_test",
       .ns = "coin",
@@ -139,7 +139,7 @@ test_that("numeric_rank_test() uses coin's p-value for exact tests", {
       distribution = "exact"
     )
   )
-  expect_equal(res$code$sas$exact, "wilcoxon")
+  expect_equal(res$code$sas[[1]]$exact, "wilcoxon")
 })
 
 test_that("numeric_rank_test() can use method = 'wilcoxon_stratified'", {
@@ -162,7 +162,7 @@ test_that("numeric_rank_test() can use method = 'wilcoxon_stratified'", {
   expect_equal(tidy(res)$statistic, expected_z)
   expect_equal(tidy(res)$p.value, 2 * stats::pnorm(-abs(expected_z)))
   expect_equal(
-    res$code$r,
+    res$code$r[[1]],
     rlang::call2(
       "independence_test",
       .ns = "coin",
@@ -174,7 +174,7 @@ test_that("numeric_rank_test() can use method = 'wilcoxon_stratified'", {
     )
   )
   expect_equal(
-    res$code$sas,
+    res$code$sas[[1]],
     list(
       proc = "freq",
       tables = "&strata*&group*&var / cmh2 scores=modridit noprint"
@@ -193,7 +193,7 @@ test_that("van_elteren_trafo() computes van Elteren's scores", {
     as.vector(scores),
     stats::ave(df$y, strata, FUN = function(y) rank(y) / (length(y) + 1))
   )
-  expect_snapshot(error = TRUE, van_elteren_trafo(df$s))
+  expect_snapshot(error = TRUE, van_elteren_trafo(as.character(df$s)))
 })
 
 test_that("numeric_rank_test() can use method = 'kruskal_wallis'", {
@@ -208,7 +208,7 @@ test_that("numeric_rank_test() can use method = 'kruskal_wallis'", {
   expect_equal(tidy(res)$parameter, 2L)
   expect_equal(tidy(res)$p.value, expected$p.value)
   expect_equal(
-    res$code$r,
+    res$code$r[[1]],
     rlang::call2(
       "kruskal_test",
       .ns = "coin",
@@ -218,13 +218,68 @@ test_that("numeric_rank_test() can use method = 'kruskal_wallis'", {
     )
   )
   expect_equal(
-    res$code$sas,
+    res$code$sas[[1]],
     list(
       proc = "npar1way",
       options = "wilcoxon",
       class = "&group",
       var = "&var"
     )
+  )
+})
+
+test_that("numeric_rank_test() crosses several strata columns", {
+  skip_if_not_installed("coin")
+  df <- rank_test_data()
+  df$t <- factor(rep(c("t1", "t2"), each = 6))
+  df$st <- interaction(df$s, df$t, drop = TRUE)
+  res <- numeric_rank_test(
+    y,
+    g,
+    data = df,
+    strata = c(s, t),
+    method = "wilcoxon_stratified"
+  )
+  res_one <- numeric_rank_test(
+    y,
+    g,
+    data = df,
+    strata = st,
+    method = "wilcoxon_stratified"
+  )
+
+  expect_equal(res$options$strata, c("s", "t"))
+  expect_equal(res$data_characteristics$strata, 4L)
+  expect_equal(tidy(res), tidy(res_one))
+  expect_equal(
+    res$code$r[[1]],
+    rlang::call2(
+      "independence_test",
+      .ns = "coin",
+      quote(y ~ g | interaction(s, t, drop = TRUE)),
+      data = quote(data),
+      ytrafo = quote(segue::van_elteren_trafo(
+        interaction(data[["s"]], data[["t"]], drop = TRUE)
+      )),
+      alternative = "two.sided",
+      distribution = "asymptotic"
+    )
+  )
+  expect_equal(res$code$sas, res_one$code$sas)
+})
+
+test_that("numeric_rank_test() handles missing values with na_rm", {
+  skip_if_not_installed("coin")
+  df <- rank_test_data()
+  df_complete <- df[!is.na(df$y), ]
+
+  expect_equal(
+    tidy(numeric_rank_test(y, g, data = df_complete, na_rm = FALSE)),
+    tidy(numeric_rank_test(y, g, data = df))
+  )
+  expect_snapshot(
+    error = TRUE,
+    numeric_rank_test(y, g, data = df, na_rm = FALSE)
   )
 })
 
@@ -274,6 +329,8 @@ test_that("numeric_rank_test() validates inputs", {
   )
   expect_snapshot(error = TRUE, numeric_rank_test(chr, g, data = df))
   expect_snapshot(error = TRUE, numeric_rank_test(y, num, data = df))
+  expect_snapshot(error = TRUE, numeric_rank_test(y, chr, data = df))
+  expect_snapshot(error = TRUE, numeric_rank_test(y, g, data = df, na_rm = NA))
   expect_snapshot(
     error = TRUE,
     numeric_rank_test(
@@ -338,7 +395,7 @@ test_that("numeric_rank_test() creates SAS code", {
   skip_if_not_installed("coin")
   df <- rank_test_data()
   sas_code <- function(...) {
-    rlang::exec("sas_proc", !!!numeric_rank_test(..., data = df)$code$sas)
+    rlang::exec("sas_proc", !!!numeric_rank_test(..., data = df)$code$sas[[1]])
   }
 
   expect_snapshot(sas_code(y, g))

@@ -98,11 +98,11 @@ For each argument, get the default, the validation rule (prefer existing helpers
 
 **Round 4: data and output**
 
-1. Data summaries computed after removing missing values (for `bin_prop_test()`: `events`, `total`). These go to the engine helpers and to `data_characteristics`. `missing` is always recorded so `report_missing_simple()` works. For data frame inputs, use complete-case removal over the columns the analysis uses.
+1. Data summaries computed after removing missing values (for `bin_prop_test()`: `events`, `total`). These go to the engine helpers and to `data_characteristics`. `missing` is always recorded so `format_missing_simple()` works. For data frame inputs, follow `censored_logrank_test()` and `numeric_rank_test()`: select columns with `select_columns()`, require factor group and strata columns with `check_factor_column()`, take `na_rm = TRUE` (checked with `rlang::check_bool()`; with `FALSE`, call `check_no_missing()`), and use complete-case removal over the columns the analysis uses.
 2. The print header, such as "Testing a Single Binomial Proportion via {method} Test".
 3. Title and short description for the roxygen block.
 4. `@seealso` links and `@references` (accept "none for now").
-5. Example data for `@examplesIf` (default: a column from `modeldata`).
+5. Example data for `@examples` (default: a column from `modeldata`). Wrap the examples in `if (rlang::is_installed(...)) {}` and `print()` results explicitly, rather than using `@examplesIf`.
 
 ### 2. Write the plan file
 
@@ -115,10 +115,10 @@ Start from `templates/function.R.tmpl` in this skill directory. Replace every `{
 - One exported generic, one `.default` method that aborts, and one exported method per input class. Each method has `@rdname {name}`, `@export`, and `@export {name}.{class}`, as in `bin_prop_test()`.
 - The class method validates every argument first, then ends with `rlang::check_dots_empty()`.
 - `opts` records the segue-side option values. `call_opts` holds the engine-side names and values that are spliced into the engine call.
-- One internal helper per method, named `{name}_{method}` (no roxygen). It builds the call with `rlang::call2(..., .ns = ...)`, evaluates it inside `try()`, rethrows failures with `cli::cli_abort(..., call = NULL)`, and returns `list(results = res, code = list(r = cl, sas = sas_code))`.
+- One internal helper per method, named `{name}_{method}` (no roxygen). It builds the call with `rlang::call2(..., .ns = ...)`, evaluates it inside `try()`, rethrows failures with `cli::cli_abort(..., call = NULL)`, and returns `list(results = res, code = list(r = list(cl), sas = list(sas_code)))`. A segue object can hold several analyses, so `code$r` is a list of calls, `code$sas` a list of `sas_proc()` argument lists (`list()` when there is no SAS equivalent), and `results` a bare list with one element per call; `new_segue()` checks this.
 - The helper also takes `settings`, the segue-side `opts`, and builds `sas_code` from it so the SAS code shows the option values the user chose. Build option-dependent pieces in temporary variables with `paste0()` or `cli::format_inline()`, never with an inline `if`/`else`.
 - The dispatching `switch()` calls these helpers.
-- `print.{name}()` prints the header and calls `report_missing_simple(x)`, and returns `invisible(x)`.
+- `print.{name}()` writes only to stdout (see `AGENTS.md`): it formats the header with `cli::format_inline()`, writes it and `format_missing_simple(x)` with `cli::cat_line()`, and returns `invisible(x)`. Never use `cli_inform()` or `report_missing_simple()` in a print method.
 - Follow the project style: base pipe, `\()` only for one-line lambdas, no inline `if`/`else` inside another expression (assign to a temporary first), roxygen wrapped at 80 characters.
 
 ### 4. Write `tests/testthat/test-{name}.R`
@@ -129,8 +129,8 @@ Start from `templates/test.R.tmpl`. Use small inline data. Include:
 - one test per method that compares `results` with a direct call to the engine and checks `code$r` and `code$sas` with `expect_equal()`;
 - a snapshot test (`expect_snapshot(error = TRUE, ...)`) for errors raised by each engine;
 - a snapshot test for input validation, one `expect_snapshot(error = TRUE, ...)` per argument rule, including the `.default` method and non-empty dots;
-- a snapshot test for the print method with zero, one, and several missing values;
-- a snapshot test of the rendered SAS code (`rlang::exec("sas_proc", !!!res$code$sas)`) for each method that has SAS code, with the default options and with non-default options, so the reviewer can read the SAS code that each option setting gives.
+- a snapshot test for the print method with zero, one, and several missing values (the snapshot must have only an `Output` section);
+- a snapshot test of the rendered SAS code (`rlang::exec("sas_proc", !!!res$code$sas[[1]])`) for each method that has SAS code, with the default options and with non-default options, so the reviewer can read the SAS code that each option setting gives.
 
 Use snapshots, not `expect_error()` with a regex, unless the output contains stochastic content. Do not use `expect_true()` or `expect_false()`. Put no code outside `test_that()` blocks; shared data builders go in `tests/testthat/helper-{name}.R`. For methods whose engine does not exist yet, keep the test but start it with `skip("until {engine} is available")`.
 

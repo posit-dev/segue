@@ -14,18 +14,19 @@ for example \code{c("bin_prop_test", "segue_object")}.
 \itemize{
 \item \code{code}: A list with two elements, which \code{\link[=translate]{translate()}} prints:
 \itemize{
-\item \code{r}: The call to the \pkg{R} function that computed the results, or
-\code{NULL} when there is no \pkg{R} equivalent.
-\item \code{sas}: A list of arguments to \code{\link[=sas_proc]{sas_proc()}} for the equivalent
-\pkg{SAS} code, or an empty list when there is no \pkg{SAS}
+\item \code{r}: A list of calls to the \pkg{R} functions that computed the
+results, one per analysis, or an empty list when there is no \pkg{R}
+equivalent.
+\item \code{sas}: A list with one list of arguments to \code{\link[=sas_proc]{sas_proc()}} per
+\pkg{SAS} procedure, or an empty list when there is no \pkg{SAS}
 equivalent. The code uses placeholders, such as \verb{&dsn} and \verb{&var}, for
 the names of the data set and the variables.
 }
-\item \code{results}: The object from the \pkg{R} function that computed the
-results, as it was returned. For example, an \code{htest} list from
-\code{\link[stats:binom.test]{stats::binom.test()}} or an S4 object from \pkg{coin}. Some functions
-adjust these results in their \code{\link[=tidy]{tidy()}} method. The help page of each function describes these
-adjustments.
+\item \code{results}: A list with one element per call in \code{code$r}: the object from
+the \pkg{R} function, as it was returned. For example, an \code{htest} list
+from \code{\link[stats:binom.test]{stats::binom.test()}} or an S4 object from \pkg{coin}. Some
+functions adjust these results in their \code{\link[=tidy]{tidy()}} method. The help page of
+each function describes these adjustments.
 \item \code{options}: A named list of the option values that the function used. The
 names are the argument names of the segue function, not of the \pkg{R}
 function that computed the results.
@@ -48,11 +49,11 @@ missing values that were removed.
 }
 
 \examples{
-\dontshow{if (rlang::is_installed("modeldata")) withAutoprint(\{ # examplesIf}
-res <- bin_prop_test(modeldata::ad_data$Class)
-class(res)
-names(res)
-res$options
-res$data_characteristics
-\dontshow{\}) # examplesIf}
+if (rlang::is_installed("modeldata")) {
+  res <- bin_prop_test(modeldata::ad_data$Class)
+  print(class(res))
+  print(names(res))
+  print(res$options)
+  print(res$data_characteristics)
+}
 }

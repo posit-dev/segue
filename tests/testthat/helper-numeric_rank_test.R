@@ -2,8 +2,8 @@ rank_test_data <- function() {
   data.frame(
     y = c(1.2, 3.4, 2.2, 5.1, 4.4, 6.0, 8.1, 7.3, 2.9, NA, 5.5, 3.6),
     g = factor(rep(c("a", "b"), 6)),
-    s = rep(c("s1", "s2", "s3"), each = 4),
-    k = rep(c("x", "y", "z"), 4)
+    s = factor(rep(c("s1", "s2", "s3"), each = 4)),
+    k = factor(rep(c("x", "y", "z"), 4))
   )
 }
 

@@ -38,22 +38,24 @@
 #'
 #' {{Details about the analysis and the differences between the methods.}}
 #'
-#' @return An object with classes `"{{name}}"` and `"segue_object"` with
-#' elements
-#'   - `code`: contains code in R and SAS for [translate()].
-#'   - `results`: the results,
-#'   - `data_characteristics`: characteristics of the data.
-#'   - `options`: records options that were used by the function.
-#' @examplesIf rlang::is_installed("modeldata")
-#' {{example_data_line}}
-#' res <- {{name}}({{example_args}})
-#' res
+#' @return A [segue object][segue_object] with classes `"{{name}}"` and
+#' `"segue_object"`. `results` is a list with one element, {{the engine
+#' result, such as an `htest` object}}. `data_characteristics` has these
+#' elements:
+#'   - `missing`: The number of missing values that were removed.
+#'   - {{other data summaries}}
+#' @examples
+#' if (rlang::is_installed("modeldata")) {
+#'   {{example_data_line}}
+#'   res <- {{name}}({{example_args}})
+#'   print(res)
 #'
-#' # Can be tidied to obtain a tibble of results:
-#' tidy(res)
+#'   # Can be tidied to obtain a tibble of results:
+#'   print(tidy(res))
 #'
-#' # Show the equivalent R and SAS code:
-#' translate(res)
+#'   # Show the equivalent R and SAS code:
+#'   translate(res)
+#' }
 #' @seealso {{seealso links}}
 #' @references
 #' {{references}}
@@ -148,7 +150,7 @@
   res <- new_segue(
     code = orig_res$code,
     options = opts,
-    results = orig_res$results,
+    results = list(orig_res$results),
     data_characteristics = list(
       missing = num_missing,
       {{data summaries as name = value}}
@@ -161,10 +163,12 @@
 
 #' @export
 print.{{name}} <- function(x, ...) {
-  cli::cli_inform(
+  # Print methods write only to stdout (see AGENTS.md): format with cli, write
+  # with cli::cat_line().
+  cli::cat_line(cli::format_inline(
     "{{Print header, such as Testing a Single Binomial Proportion via {x$options$method} Test}}"
-  )
-  report_missing_simple(x)
+  ))
+  cli::cat_line(format_missing_simple(x))
   invisible(x)
 }
 
@@ -193,7 +197,8 @@ print.{{name}} <- function(x, ...) {
     )
   }
 
-  # Arguments for sas_proc(); use list() when there is no SAS equivalent.
+  # Arguments for sas_proc(). `code$sas` is a list with one element per proc;
+  # use `sas = list()` below when there is no SAS equivalent.
   # Build option-dependent statements from the segue-side `settings`, one
   # temporary variable at a time (no inline if/else). Note options that have
   # no SAS equivalent in a comment here.
@@ -207,6 +212,6 @@ print.{{name}} <- function(x, ...) {
     exact = "binomial"}}
   )
 
-  list(results = res, code = list(r = cl, sas = sas_code))
+  list(results = res, code = list(r = list(cl), sas = list(sas_code)))
 }
 # <<< per-method

@@ -21,9 +21,9 @@ test_that("{{name}}() returns a segue object", {
   )
   expect_equal(res$data_characteristics$missing, 1L)
   {{expect_equal() for each data summary}}
-  expect_s3_class(res$results, "{{results class, such as htest}}")
+  expect_s3_class(res$results[[1]], "{{results class, such as htest}}")
   expect_equal(
-    res$code$r,
+    res$code$r[[1]],
     rlang::call2(
       "{{engine function}}",
       .ns = "{{engine namespace}}",
@@ -38,7 +38,7 @@ test_that("{{name}}() passes options to the engine", {
 
   expect_equal(res$data_characteristics$missing, 0L)
   expect_equal(
-    res$results{{$statistic of interest}},
+    res$results[[1]]{{$statistic of interest}},
     {{direct engine call with the same options}}{{$statistic of interest}}
   )
 })
@@ -52,18 +52,18 @@ test_that("{{name}}() can use method = '{{method}}'", {
   expect_s3_class(res, c("{{name}}", "segue_object"))
   expect_equal(res$options$method, "{{method}}")
   expect_equal(
-    res$results{{$statistic of interest}},
+    res$results[[1]]{{$statistic of interest}},
     {{direct engine call}}{{$statistic of interest}}
   )
   expect_equal(
-    res$code$r,
+    res$code$r[[1]],
     rlang::call2(
       "{{engine function}}",
       .ns = "{{engine namespace}}",
       {{expected engine arguments}}
     )
   )
-  expect_equal(res$code$sas, list({{expected sas_proc() arguments}}))
+  expect_equal(res$code$sas[[1]], list({{expected sas_proc() arguments}}))
 })
 # <<< per-method
 
@@ -89,12 +89,12 @@ test_that("{{name}}() creates SAS code", {
 
   # >>> per-method with SAS code
   expect_snapshot(
-    rlang::exec("sas_proc", !!!{{name}}({{y}}, method = "{{method}}")$code$sas)
+    rlang::exec("sas_proc", !!!{{name}}({{y}}, method = "{{method}}")$code$sas[[1]])
   )
   expect_snapshot(
     rlang::exec(
       "sas_proc",
-      !!!{{name}}({{y}}, method = "{{method}}", {{non-default options}})$code$sas
+      !!!{{name}}({{y}}, method = "{{method}}", {{non-default options}})$code$sas[[1]]
     )
   )
   # <<< per-method with SAS code
