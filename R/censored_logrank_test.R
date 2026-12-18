@@ -341,14 +341,10 @@ censored_logrank_test <- function(
 tidy.censored_logrank_test <- function(x, ...) {
   options <- x$options
   if (options$method == "global") {
-    tests <- logrank_chisq_test(x$results[[1]])
-  } else {
-    tests <- purrr::map(x$results, \(fit) logrank_pairwise_test(fit, options))
-    tests <- purrr::list_rbind(tests)
+    return(alt_tidy_survdiff(x$results[[1]], logrank_label(options)))
   }
-  tests$method <- logrank_label(options)
-  tests$alternative <- options$alternative
-  tests
+  tests <- purrr::map(x$results, \(fit) logrank_pairwise_test(fit, options))
+  purrr::list_rbind(tests)
 }
 
 # The test can't be computed if no events happened while at least two arms
@@ -359,19 +355,24 @@ can_compute_logrank <- function(fit) {
 
 # The chi-square test of a `survdiff()` fit, as `survdiff()` and SAS report it,
 # with the degrees of freedom of `print.survdiff()`: the number of arms with
-# expected events, minus 1.
-logrank_chisq_test <- function(fit) {
-  if (!can_compute_logrank(fit)) {
-    return(tibble::tibble(
-      statistic = NA_real_,
-      parameter = NA_real_,
-      p.value = NA_real_
-    ))
+# expected events, minus 1. Unlike `broom::tidy()` for `survdiff` objects, which
+# gives one row per arm, this gives one row for the test. `method` is the name
+# of the test; the chi-square test is always two-sided.
+alt_tidy_survdiff <- function(fit, method) {
+  statistic <- NA_real_
+  parameter <- NA_real_
+  p_value <- NA_real_
+  if (can_compute_logrank(fit)) {
+    statistic <- fit$chisq
+    parameter <- sum(rowSums(as.matrix(fit$exp)) > 0) - 1
+    p_value <- fit$pvalue
   }
   tibble::tibble(
-    statistic = fit$chisq,
-    parameter = sum(rowSums(as.matrix(fit$exp)) > 0) - 1,
-    p.value = fit$pvalue
+    statistic = statistic,
+    parameter = parameter,
+    p.value = p_value,
+    method = method,
+    alternative = "two_sided"
   )
 }
 
@@ -389,7 +390,7 @@ logrank_pairwise_test <- function(fit, options) {
   variance <- fit$var[k, k]
 
   if (options$alternative == "two_sided") {
-    test <- logrank_chisq_test(fit)
+    test <- alt_tidy_survdiff(fit, logrank_label(options))
   } else {
     z <- if (variance > 0) o_minus_e / sqrt(variance) else NA_real_
     p_value <- switch(
@@ -397,7 +398,12 @@ logrank_pairwise_test <- function(fit, options) {
       lesser = stats::pnorm(z),
       greater = stats::pnorm(z, lower.tail = FALSE)
     )
-    test <- tibble::tibble(statistic = z, p.value = p_value)
+    test <- tibble::tibble(
+      statistic = z,
+      p.value = p_value,
+      method = logrank_label(options),
+      alternative = options$alternative
+    )
   }
   tibble::tibble(
     group1 = arms[k],

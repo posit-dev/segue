@@ -307,6 +307,42 @@ test_that("censored_logrank_test() runs a global test of all arms", {
   expect_null(res$code$sas[[1]]$where)
 })
 
+test_that("alt_tidy_survdiff() gives one row for the chi-square test", {
+  skip_if_not_installed("survival", "3.8-0")
+  trial3 <- simulate_trial3()
+  fit <- survival::survdiff(
+    survival::Surv(AVAL, EVENT) ~ TRT01P,
+    data = trial3
+  )
+
+  expect_equal(
+    alt_tidy_survdiff(fit, "Log-rank test"),
+    tibble::tibble(
+      statistic = fit$chisq,
+      parameter = 2,
+      p.value = fit$pvalue,
+      method = "Log-rank test",
+      alternative = "two_sided"
+    )
+  )
+
+  trial3$EVENT <- 0L
+  no_events <- suppressWarnings(survival::survdiff(
+    survival::Surv(AVAL, EVENT) ~ TRT01P,
+    data = trial3
+  ))
+  expect_equal(
+    alt_tidy_survdiff(no_events, "Log-rank test"),
+    tibble::tibble(
+      statistic = NA_real_,
+      parameter = NA_real_,
+      p.value = NA_real_,
+      method = "Log-rank test",
+      alternative = "two_sided"
+    )
+  )
+})
+
 test_that("censored_logrank_test() gives the same p-value for both methods with two arms", {
   skip_if_not_installed("survival", "3.8-0")
   trial <- simulate_trial()
