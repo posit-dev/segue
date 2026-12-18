@@ -1,4 +1,5 @@
 Agresti
+Biometrika
 Blaker
 CAMIS
 CMD
@@ -6,9 +7,12 @@ CRC
 Codecov
 Hirji
 Hoboken
+Kaplan
+LIFETEST
 Lifecycle
 ORCID
 PBC
+Peto
 Proc
 ROR
 SAS's
@@ -23,3 +27,4 @@ minlike
 proc
 procs
 tibble
+unstratified

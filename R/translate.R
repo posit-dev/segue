@@ -3,11 +3,13 @@
 #' @param x An object
 #' @param ... Not currently used
 #' @return `x` invisibly.
-#' @examplesIf rlang::is_installed("modeldata")
-#' cog_ability <- modeldata::ad_data$Class
-#' str(cog_ability)
-#' test_res <- bin_prop_test(cog_ability)
-#' translate(test_res)
+#' @examples
+#' if (rlang::is_installed("modeldata")) {
+#'   cog_ability <- modeldata::ad_data$Class
+#'   str(cog_ability)
+#'   test_res <- bin_prop_test(cog_ability)
+#'   translate(test_res)
+#' }
 #' @export
 translate <- function(x, ...) {
   UseMethod("translate")
