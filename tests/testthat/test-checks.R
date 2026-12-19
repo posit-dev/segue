@@ -66,3 +66,44 @@ test_that("check_time_column() and check_event_column() validate survival column
   expect_snapshot(error = TRUE, check_time_column(Inf, "a", "x"))
   expect_snapshot(error = TRUE, check_event_column(c(1, 2, 3, 2), "a", "x"))
 })
+
+test_that("complete_analysis_data() removes rows with missing values", {
+  df <- data.frame(a = c(1, NA, 3), b = c("x", "y", NA), c = c(NA, 1, 1))
+
+  res <- complete_analysis_data(df, c("a", "b", "a"), na_rm = TRUE)
+  expect_equal(res$data, data.frame(a = 1, b = "x"))
+  expect_equal(res$missing, 2L)
+
+  res_none <- complete_analysis_data(df[1, ], c("a", "b"), na_rm = FALSE)
+  expect_equal(res_none$missing, 0L)
+
+  expect_snapshot(
+    error = TRUE,
+    complete_analysis_data(df, c("a", "b"), na_rm = FALSE)
+  )
+})
+
+test_that("check_analysis_groups() checks the groups left after missing values", {
+  before <- factor(c("a", "b", "c", "c"), levels = c("a", "b", "c", "d"))
+  after <- factor(c("a", "b"), levels = c("a", "b", "c", "d"))
+
+  expect_null(check_analysis_groups(before, before, "g", max = 3))
+  expect_snapshot(res <- check_analysis_groups(before, after, "g"))
+  expect_snapshot(
+    error = TRUE,
+    check_analysis_groups(before, before, "g", min = 2, max = 2)
+  )
+  expect_snapshot(
+    error = TRUE,
+    check_analysis_groups(
+      before,
+      after[1],
+      "g",
+      info = "Groups are needed."
+    )
+  )
+  expect_snapshot(
+    error = TRUE,
+    check_analysis_groups(before, before, "g", min = 4, max = 5)
+  )
+})

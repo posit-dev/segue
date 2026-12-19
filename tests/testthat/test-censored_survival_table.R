@@ -246,6 +246,20 @@ test_that("censored_survival_sas_code() writes Proc Iclifetest code", {
   })
 })
 
+test_that("censored_survival_table() keeps a prototype of the data", {
+  skip_if_not_installed("survival")
+  dat <- surv_strata_test_data()
+  dat$extra <- 1
+
+  res <- censored_survival_table(time, event = status, group = arm, data = dat)
+  expect_named(
+    res,
+    c("code", "results", "options", "data_characteristics", "ptype")
+  )
+  expect_equal(res$ptype, dat[0, c("time", "status", "arm")])
+  expect_named(res$data_characteristics, c("missing", "total", "censored"))
+})
+
 test_that("censored_survival_table() saves the SAS code", {
   skip_if_not_installed("survival")
   dat <- surv_strata_test_data()

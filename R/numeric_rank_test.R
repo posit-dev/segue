@@ -288,15 +288,13 @@ numeric_rank_test <- function(
   # ----------------------------------------------------------------------------
   # Account for missing data (complete cases over the columns used)
 
-  analysis_cols <- c(outcome_col, group_col, strata_cols)
-  analysis_data <- as.data.frame(data)[, analysis_cols, drop = FALSE]
-  if (!na_rm) {
-    check_no_missing(analysis_data, analysis_cols)
-  }
-  is_complete <- stats::complete.cases(analysis_data)
-  num_missing <- sum(!is_complete)
-  analysis_data <- analysis_data[is_complete, , drop = FALSE]
-  rownames(analysis_data) <- NULL
+  complete <- complete_analysis_data(
+    data,
+    c(outcome_col, group_col, strata_cols),
+    na_rm
+  )
+  analysis_data <- complete$data
+  num_missing <- complete$missing
 
   analysis_data[[group_col]] <- droplevels(analysis_data[[group_col]])
   num_groups <- nlevels(analysis_data[[group_col]])
@@ -307,7 +305,17 @@ numeric_rank_test <- function(
     }
     num_strata <- nlevels(interaction(analysis_data[strata_cols], drop = TRUE))
   }
-  check_group_levels(num_groups, method, group_col)
+  max_groups <- 2
+  if (method == "kruskal_wallis") {
+    max_groups <- Inf
+  }
+  check_analysis_groups(
+    data[[group_col]],
+    analysis_data[[group_col]],
+    group_col,
+    max = max_groups,
+    info = rank_test_group_info[[method]]
+  )
 
   # coin computes the Wilcoxon statistic from the first level, so put the
   # reference group first.
@@ -387,12 +395,13 @@ tidy.numeric_rank_test <- function(x, ...) {
     method = rank_test_labels[[method]],
     alternative = x$options$alternative
   )
+  # Columns in the order of broom::tidy() for htest objects.
   if (method == "kruskal_wallis") {
     res$parameter <- x$data_characteristics$groups - 1L
     res <- res[, c(
       "statistic",
-      "parameter",
       "p.value",
+      "parameter",
       "method",
       "alternative"
     )]
@@ -409,37 +418,20 @@ rank_test_labels <- c(
   kruskal_wallis = "Kruskal-Wallis"
 )
 
+rank_test_group_info <- c(
+  wilcoxon = "{.code method = 'wilcoxon'} compares two groups.",
+  wilcoxon_stratified = "{.code method = 'wilcoxon_stratified'} compares two
+    groups.",
+  kruskal_wallis = "{.code method = 'kruskal_wallis'} compares two or more
+    groups."
+)
+
 # `exact` statements for PROC NPAR1WAY, by `distribution`.
 sas_npar1way_exact <- list(
   asymptotic = NULL,
   exact = "wilcoxon",
   approximate = "wilcoxon / mc"
 )
-
-check_group_levels <- function(
-  num_groups,
-  method,
-  col,
-  call = rlang::caller_env()
-) {
-  if (method != "kruskal_wallis" && num_groups != 2) {
-    cli::cli_abort(
-      "{.code method = '{method}'} requires exactly two levels in the
-       {.arg group} column {.field {col}} after removing missing values, not
-       {num_groups}.",
-      call = call
-    )
-  }
-  if (method == "kruskal_wallis" && num_groups < 2) {
-    cli::cli_abort(
-      "{.code method = 'kruskal_wallis'} requires at least two levels in the
-       {.arg group} column {.field {col}} after removing missing values, not
-       {num_groups}.",
-      call = call
-    )
-  }
-  invisible(NULL)
-}
 
 # Put the reference group first. "smaller" keeps the current order when the
 # groups are the same size.

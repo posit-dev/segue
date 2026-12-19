@@ -16,6 +16,14 @@
       x `y` has 1 missing value.
       i Use `na_rm = TRUE` to remove the rows with missing values.
 
+# numeric_rank_test() warns about groups without complete rows
+
+    Code
+      res <- numeric_rank_test(y, k, data = df, method = "kruskal_wallis")
+    Condition
+      Warning in `numeric_rank_test()`:
+      The group "z" has no rows without missing values and is left out of the analysis.
+
 # numeric_rank_test() reports errors from the underlying engine
 
     Code
@@ -176,7 +184,8 @@
       numeric_rank_test(y, k, data = df)
     Condition
       Error in `numeric_rank_test()`:
-      ! `method = 'wilcoxon'` requires exactly two levels in the `group` column k after removing missing values, not 3.
+      ! The `group` column k must have exactly 2 groups with complete data, not 3.
+      i `method = 'wilcoxon'` compares two groups.
 
 ---
 
@@ -184,7 +193,8 @@
       numeric_rank_test(y, g, data = df[df$g == "a", ], method = "kruskal_wallis")
     Condition
       Error in `numeric_rank_test()`:
-      ! `method = 'kruskal_wallis'` requires at least two levels in the `group` column g after removing missing values, not 1.
+      ! The `group` column g must have at least 2 groups with complete data, not 1.
+      i `method = 'kruskal_wallis'` compares two or more groups.
 
 ---
 

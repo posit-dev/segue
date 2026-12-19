@@ -4,7 +4,7 @@
       res <- censored_logrank_test(time, event = status, group = rx, data = colon,
         strata = sex)
     Condition
-      Warning:
+      Warning in `censored_logrank_test()`:
       The group "Lev+5FU" has no rows without missing values and is left out of the analysis.
 
 # censored_logrank_test() uses the first group with complete rows as the default reference
@@ -13,7 +13,7 @@
       res <- censored_logrank_test(time, event = status, group = rx, data = colon,
         strata = sex)
     Condition
-      Warning:
+      Warning in `censored_logrank_test()`:
       The group "Obs" has no rows without missing values and is left out of the analysis.
 
 # censored_logrank_test() returns NA if a test can't be computed
@@ -182,7 +182,7 @@
         group == "Control", ])
     Condition
       Error in `censored_logrank_test()`:
-      ! `group` must have at least two groups with complete data, not 1.
+      ! The `group` column group must have at least 2 groups with complete data, not 1.
 
 ---
 

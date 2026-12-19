@@ -91,12 +91,16 @@
 #' must be `FALSE`, `stype` must be `1`, and `conf.lower` must be `"usual"`.
 #' `start.time` cannot be used.
 #'
-#' @return An object with classes `"censored_survival_table"` and
-#' `"segue_object"` with elements
-#'   - `code`: contains code in R and SAS for [translate()].
-#'   - `results`: a list with one element, the [survival::survfit()] result.
-#'   - `data_characteristics`: characteristics of the data.
-#'   - `options`: records options that were used by the function.
+#' @return A [segue object][segue_object] with classes
+#' `"censored_survival_table"` and `"segue_object"`. `results` is a list with
+#' one element, the [survival::survfit()] result. `data_characteristics` has
+#' these elements:
+#'   - `missing`: The number of rows removed because of missing values.
+#'   - `total`: The number of rows used in the analysis.
+#'   - `censored`: The number of censored rows.
+#'
+#' `ptype` is a data frame with no rows and the time, event, and group columns
+#' of `data`, which [tidy()] uses to give the group columns their types.
 #'
 #' @seealso [survival::Surv()], [survival::survfit()]
 #' @references
@@ -222,12 +226,12 @@ censored_survival_table <- function(
   # ------------------------------------------------------------------------------
   # Data Characteristics
 
-  data_summary <- opts
-  data_summary$ptype <- data[0, ]
   # Surv() codes events as 1 for all types; the other codes are censoring.
-  data_summary$censored <- sum(surv_status != 1)
-  data_summary$total <- nrow(data)
-  data_summary$missing <- sum(!complt_rows)
+  data_summary <- list(
+    missing = sum(!complt_rows),
+    total = nrow(data),
+    censored = sum(surv_status != 1)
+  )
 
   # ----------------------------------------------------------------------------
   # Return
@@ -237,6 +241,7 @@ censored_survival_table <- function(
     options = opts,
     results = list(res),
     data_characteristics = data_summary,
+    ptype = data,
     classes = "censored_survival_table"
   )
   res
@@ -285,8 +290,8 @@ tidy.censored_survival_table <- function(x, ...) {
   if (any(names(res) == "strata")) {
     res <- strata_to_columns(
       res,
-      ptype = x$data_characteristics$ptype,
-      group = x$data_characteristics$group
+      ptype = x$ptype,
+      group = x$options$group
     )
   }
   res

@@ -26,7 +26,7 @@
       -- SAS Code template -----------------------------------------------------------
     Output
       proc freq data=&dsn;
-        tables resp / binomial;
+        tables &var / binomial;
         exact binomial;
       run;
 
@@ -43,8 +43,8 @@
       
       -- SAS Code template -----------------------------------------------------------
     Output
-      proc freq data={data set};
-        tables {analysis column} / binomial(cl=score);
+      proc freq data=&dsn;
+        tables &var / binomial(cl=score);
       run;
 
 # translate() skips missing code

@@ -11,6 +11,19 @@ test_that("new_segue() creates objects", {
   expect_s3_class(res_empty, "segue_object")
   expect_equal(res_empty$code$r, list())
   expect_equal(res_empty$code$sas, list())
+
+  res_ptype <- new_segue(
+    code = list(r = list(), sas = list()),
+    ptype = data.frame(a = factor(c("x", "y")))
+  )
+  expect_named(
+    res_ptype,
+    c("code", "results", "options", "data_characteristics", "ptype")
+  )
+  expect_equal(
+    res_ptype$ptype,
+    data.frame(a = factor(character(0), c("x", "y")))
+  )
 })
 
 test_that("new_segue() validates inputs", {
@@ -43,6 +56,10 @@ test_that("new_segue() validates inputs", {
     error = TRUE,
     new_segue(code = cls, results = list(1), data_characteristics = 1)
   )
+  expect_snapshot(
+    error = TRUE,
+    new_segue(code = cls, results = list(1), ptype = 1)
+  )
 })
 
 test_that("tidy() works on segue objects", {
@@ -53,6 +70,7 @@ test_that("tidy() works on segue objects", {
   expect_s3_class(tidy_res, "tbl_df")
   expect_equal(tidy_res$estimate, 0.75, ignore_attr = TRUE)
   expect_equal(tidy_res$p.value, res$results[[1]]$p.value)
+  expect_equal(tidy_res$alternative, "two_sided")
 })
 
 test_that("tidy() has one row per result", {

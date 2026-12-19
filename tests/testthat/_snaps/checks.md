@@ -136,3 +136,49 @@
       ! The `x` column a must contain only 0 (censored) and 1 (event).
       x It contains 2 and 3.
 
+# complete_analysis_data() removes rows with missing values
+
+    Code
+      complete_analysis_data(df, c("a", "b"), na_rm = FALSE)
+    Condition
+      Error:
+      ! The analysis variables can't contain missing values with `na_rm = FALSE`.
+      x `a` has 1 missing value.
+      x `b` has 1 missing value.
+      i Use `na_rm = TRUE` to remove the rows with missing values.
+
+# check_analysis_groups() checks the groups left after missing values
+
+    Code
+      res <- check_analysis_groups(before, after, "g")
+    Condition
+      Warning:
+      The group "c" has no rows without missing values and is left out of the analysis.
+
+---
+
+    Code
+      check_analysis_groups(before, before, "g", min = 2, max = 2)
+    Condition
+      Error:
+      ! The `group` column g must have exactly 2 groups with complete data, not 3.
+
+---
+
+    Code
+      check_analysis_groups(before, after[1], "g", info = "Groups are needed.")
+    Condition
+      Warning:
+      The groups "b" and "c" have no rows without missing values and are left out of the analysis.
+      Error:
+      ! The `group` column g must have at least 2 groups with complete data, not 1.
+      i Groups are needed.
+
+---
+
+    Code
+      check_analysis_groups(before, before, "g", min = 4, max = 5)
+    Condition
+      Error:
+      ! The `group` column g must have between 4 and 5 groups with complete data, not 3.
+

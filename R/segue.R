@@ -28,11 +28,17 @@
 #'   observations or rows that were removed because of missing values. The
 #'   other elements depend on the function, such as `events` and `total` for
 #'   [bin_prop_test()].
+#' - `ptype` (only some functions, such as [censored_survival_table()]): A data
+#'   frame with no rows and the analysis columns of the data, which keeps their
+#'   types and factor levels. The [tidy()] method uses it to give its columns
+#'   the same types.
 #'
 #' @section Methods:
 #' - `print()`: Shows a short description of the analysis and the number of
 #'   missing values that were removed.
-#' - [tidy()]: Returns the results as a tibble.
+#' - [tidy()]: Returns the results as a tibble. An `alternative` column uses
+#'   the values that the segue functions take, such as `"two_sided"`, not the
+#'   values of \pkg{stats}, such as `"two.sided"`.
 #' - [translate()]: Shows the \pkg{R} and \pkg{SAS} code for the analysis.
 #'
 #' @examples
@@ -51,6 +57,7 @@ new_segue <- function(
   results = list(),
   options = list(),
   data_characteristics = list(),
+  ptype = NULL,
   classes = NULL,
   call = rlang::caller_env()
 ) {
@@ -129,12 +136,23 @@ new_segue <- function(
     )
   }
 
+  if (!is.null(ptype) && !is.data.frame(ptype)) {
+    cli::cli_abort(
+      "The {.arg ptype} argument should be a data frame or {.code NULL},
+       not {.obj_type_friendly {ptype}}.",
+      call = call
+    )
+  }
+
   res <- list(
     code = code,
     results = results,
     options = options,
     data_characteristics = data_characteristics
   )
+  if (!is.null(ptype)) {
+    res$ptype <- ptype[0, , drop = FALSE]
+  }
   class(res) <- c(classes, "segue_object")
   res
 }
@@ -157,5 +175,7 @@ new_segue <- function(
 #' }
 #' @export
 tidy.segue_object <- function(x, ...) {
-  purrr::map(x$results, \(res) broom::tidy(res, ...)) |> purrr::list_rbind()
+  purrr::map(x$results, \(res) broom::tidy(res, ...)) |>
+    purrr::list_rbind() |>
+    tidy_alternative()
 }

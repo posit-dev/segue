@@ -193,7 +193,7 @@ bin_prop_test_exact_sas <- function(num_events, num_total, options = list()) {
 
   sas_code <- list(
     proc = "freq",
-    tables = "resp / binomial",
+    tables = "&var / binomial",
     exact = "binomial"
   )
 
@@ -217,12 +217,10 @@ bin_prop_test_score <- function(num_events, num_total, options = list()) {
     )
   }
 
-  sas_code <-
-    list(
-      proc = "freq",
-      data = "{data set}",
-      tables = "{analysis column} / binomial(cl=score)"
-    )
+  sas_code <- list(
+    proc = "freq",
+    tables = "&var / binomial(cl=score)"
+  )
 
   list(results = res, code = list(r = list(cl), sas = list(sas_code)))
 }

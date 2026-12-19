@@ -131,6 +131,10 @@
 
   # ----------------------------------------------------------------------------
   # Account for missing data
+  # For a data frame method, use instead:
+  #   complete <- complete_analysis_data(data, {{analysis columns}}, na_rm)
+  #   num_missing <- complete$missing
+  # and then check_analysis_groups() if there is a `group` column.
 
   is_na <- is.na({{y}})
   num_missing <- sum(is_na)

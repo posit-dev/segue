@@ -206,6 +206,10 @@ test_that("numeric_rank_test() can use method = 'kruskal_wallis'", {
   expect_equal(res$data_characteristics$groups, 3L)
   expect_equal(tidy(res)$statistic, unname(expected$statistic))
   expect_equal(tidy(res)$parameter, 2L)
+  expect_named(
+    tidy(res),
+    c("statistic", "p.value", "parameter", "method", "alternative")
+  )
   expect_equal(tidy(res)$p.value, expected$p.value)
   expect_equal(
     res$code$r[[1]],
@@ -281,6 +285,17 @@ test_that("numeric_rank_test() handles missing values with na_rm", {
     error = TRUE,
     numeric_rank_test(y, g, data = df, na_rm = FALSE)
   )
+})
+
+test_that("numeric_rank_test() warns about groups without complete rows", {
+  skip_if_not_installed("coin")
+  df <- rank_test_data()
+  df$y[df$k == "z"] <- NA
+
+  expect_snapshot(
+    res <- numeric_rank_test(y, k, data = df, method = "kruskal_wallis")
+  )
+  expect_equal(res$data_characteristics$groups, 2L)
 })
 
 test_that("numeric_rank_test() reports errors from the underlying engine", {

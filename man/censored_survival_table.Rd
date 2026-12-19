@@ -54,14 +54,18 @@ reported (see "Missing values" in Details). If \code{FALSE}, these missing
 values are an error.}
 }
 \value{
-An object with classes \code{"censored_survival_table"} and
-\code{"segue_object"} with elements
+A \link[=segue_object]{segue object} with classes
+\code{"censored_survival_table"} and \code{"segue_object"}. \code{results} is a list with
+one element, the \code{\link[survival:survfit]{survival::survfit()}} result. \code{data_characteristics} has
+these elements:
 \itemize{
-\item \code{code}: contains code in R and SAS for \code{\link[=translate]{translate()}}.
-\item \code{results}: a list with one element, the \code{\link[survival:survfit]{survival::survfit()}} result.
-\item \code{data_characteristics}: characteristics of the data.
-\item \code{options}: records options that were used by the function.
+\item \code{missing}: The number of rows removed because of missing values.
+\item \code{total}: The number of rows used in the analysis.
+\item \code{censored}: The number of censored rows.
 }
+
+\code{ptype} is a data frame with no rows and the time, event, and group columns
+of \code{data}, which \code{\link[=tidy]{tidy()}} uses to give the group columns their types.
 }
 \description{
 \code{\link[=censored_survival_table]{censored_survival_table()}} creates nonparametric estimates of the survival

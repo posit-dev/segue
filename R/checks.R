@@ -166,3 +166,67 @@ check_no_missing <- function(x, labels, call = rlang::caller_env()) {
     call = call
   )
 }
+
+# The columns `cols` of `data`, without the rows that have missing values in
+# them, and the number of rows removed. With `na_rm = FALSE`, missing values are
+# an error. Missing values in other columns of `data` don't matter.
+complete_analysis_data <- function(
+  data,
+  cols,
+  na_rm,
+  call = rlang::caller_env()
+) {
+  cols <- unique(cols)
+  analysis <- as.data.frame(data)[cols]
+  if (!na_rm) {
+    check_no_missing(analysis, cols, call = call)
+  }
+  is_complete <- stats::complete.cases(analysis)
+  analysis <- analysis[is_complete, , drop = FALSE]
+  rownames(analysis) <- NULL
+  list(data = analysis, missing = sum(!is_complete))
+}
+
+# `before` is the `group` column of the data and `after` the same column once
+# the rows with missing values are removed. Warns about the groups that have no
+# rows left and checks that between `min` and `max` groups remain. `info` is
+# an optional hint for the error, such as the reason for the limits.
+check_analysis_groups <- function(
+  before,
+  after,
+  col,
+  min = 2,
+  max = Inf,
+  info = NULL,
+  call = rlang::caller_env()
+) {
+  before_levels <- levels(droplevels(factor(before)))
+  after_levels <- levels(droplevels(factor(after)))
+  dropped <- setdiff(before_levels, after_levels)
+  if (length(dropped) > 0) {
+    cli::cli_warn(
+      "{cli::qty(dropped)}The group{?s} {.val {dropped}} {?has/have} no rows
+       without missing values and {?is/are} left out of the analysis.",
+      call = call
+    )
+  }
+  num_groups <- length(after_levels)
+  if (num_groups < min || num_groups > max) {
+    if (min == max) {
+      expected <- cli::format_inline("exactly {min} group{?s}")
+    } else if (is.infinite(max)) {
+      expected <- cli::format_inline("at least {min} group{?s}")
+    } else {
+      expected <- cli::format_inline("between {min} and {max} groups")
+    }
+    msg <- c(
+      "The {.arg group} column {.field {col}} must have {expected} with
+       complete data, not {num_groups}."
+    )
+    if (length(info) > 0) {
+      msg <- c(msg, rlang::set_names(info, "i"))
+    }
+    cli::cli_abort(msg, call = call)
+  }
+  invisible(NULL)
+}

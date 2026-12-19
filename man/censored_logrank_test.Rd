@@ -11,7 +11,7 @@ censored_logrank_test(
   data,
   ...,
   strata = NULL,
-  alternative = c("two_sided", "lesser", "greater"),
+  alternative = "two_sided",
   weights = c("log_rank", "peto_peto"),
   na_rm = TRUE
 )

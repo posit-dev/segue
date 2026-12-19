@@ -20,17 +20,34 @@ Function names follow `{outcome type}_{description}_{analysis kind}`, all lower 
   | Prefix     | Outcome                                    | `@family`            |
   |------------|--------------------------------------------|----------------------|
   | `bin`      | Binary / binomial                          | `Binomial Outcomes`  |
-  | `censored` | Censored, such as time to event (survival) | `Censored Outcomes`  |
+  | `censored` | Censored, such as time to event (survival) | `Censored Survival Outcomes` |
   | `numeric`  | Continuous numeric                         | `Numeric Outcomes`   |
   | `count`    | Counts, such as Poisson                    | `Count Outcomes`     |
 
-  `Binomial Outcomes` and `Numeric Outcomes` are in use so far; the other `@family` titles follow the same pattern. Confirm the title with the user the first time a prefix is used, then update this table if it changes. More outcome types will be added. If the user needs a new prefix, confirm it with them, ask for the `@family` title, and add a row to this table in this file so the next run knows about it.
+  `Binomial Outcomes`, `Censored Survival Outcomes`, and `Numeric Outcomes` are in use so far; the other `@family` titles follow the same pattern. Confirm the title with the user the first time a prefix is used, then update this table if it changes. More outcome types will be added. If the user needs a new prefix, confirm it with them, ask for the `@family` title, and add a row to this table in this file so the next run knows about it.
 
 - **Description**: a short noun phrase for the quantity or comparison, such as `prop`, `two_prop`, `mean`, `mean_diff`, `odds_ratio`.
 
 - **Analysis kind**: what the function produces. Use one of `test` (hypothesis test), `interval` (confidence interval), or `model` (statistical model fit). If the user wants a different kind, confirm the word with them.
 
 Examples: `bin_prop_test`, `bin_prop_interval`, `bin_two_prop_test`, `bin_logistic_model`.
+
+## Conventions shared by all analysis functions
+
+New functions must match the existing ones (`bin_prop_test()`, `censored_logrank_test()`, `censored_survival_table()`, `numeric_rank_test()`). When this list and those files disagree, the files win; tell the user so this list can be fixed.
+
+- **Data frame interface**: `fn(outcome columns, group, data, ..., strata = NULL, {options}, na_rm = TRUE)`. Start with `rlang::check_installed()` for a suggested engine, `rlang::check_dots_empty()`, `rlang::check_data_frame(data)`, and `rlang::check_bool(na_rm)`. Select columns with `select_columns()` (`min = 0, max = Inf` for `strata`).
+- **Column checks** (`R/checks.R`): `check_numeric_column()`, `check_whole_number_column()`, `check_time_column()`, `check_event_column()`, and `check_factor_column()` for `group` and `strata` (factors only, not character).
+- **Missing values**: `complete_analysis_data(data, cols, na_rm)` subsets the analysis columns, errors through `check_no_missing()` when `na_rm = FALSE`, and returns the complete rows and the number removed. Record that number as `data_characteristics$missing`.
+- **Groups**: after removing missing values, call `check_analysis_groups(before, after, col, min, max, info)`. It warns about groups with no complete rows and errors when the number of groups is out of range; use `info` to say why (such as "`method = 'wilcoxon'` compares two groups.").
+- **`alternative`**: the argument is `alternative = "two_sided"` (one of `"two_sided"`, `"lesser"`, `"greater"`), validated and converted for \pkg{stats}-style engines with `convert_alternative()`. Do not use `alternative = c(...)` with `arg_match()`.
+- **`options`**: record the column names the user selected (for example `outcome`, `time`, `event`, `group`, `strata`), then the other option values, under the segue argument names.
+- **`data_characteristics`**: only summaries of the analysis data, always starting with `missing` and `total`. Do not copy `options` into it.
+- **`ptype`**: when `tidy()` needs the types or factor levels of the data columns, pass the analysis data to `new_segue(ptype = )`, which keeps a zero-row copy as its own element.
+- **`tidy()` output**: a tibble with the columns and column order of `broom::tidy()` for `htest` objects (`estimate`, `statistic`, `p.value`, `parameter`, `conf.low`, `conf.high`, `method`, `alternative`, leaving out the ones that don't apply). The `alternative` column uses the segue values (`"two_sided"`, `"lesser"`, `"greater"`): pass broom output through `tidy_alternative()`.
+- **SAS code**: macro-variable placeholders for every name: `&var` for the analysis variable, `&group`, `&strata`, `&time`, `&censor`, and the `sas_proc()` default `data=&dsn` (don't set `data`). No `{curly}` placeholders or literal variable names.
+- **Print methods**: stdout only, with `cli::format_inline()` and `cli::cat_line()`, and `format_missing_simple(x)` for the missing values.
+- **Examples**: `@examples` with `if (rlang::is_installed(...)) {}` and explicit `print()`.
 
 ## Workflow
 
