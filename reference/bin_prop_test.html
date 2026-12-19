@@ -19,7 +19,7 @@ with two levels."><!-- mathjax --><script src="https://cdnjs.cloudflare.com/ajax
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">segue</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.0.1</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.0.1.9000</span>
       </span>
     </div>
 
@@ -88,7 +88,7 @@ with two levels.</p>
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
 <dd><p>A single character string with possible values:</p><ul><li><p><code>"exact"</code>: An exact test via <code><a href="https://rdrr.io/r/stats/binom.test.html" class="external-link">binom.test()</a></code>.</p></li>
 <li><p><code>"exact_sas"</code>: An exact test via <code><a href="exact_binom_test_sas.html">exact_binom_test_sas()</a></code> that emulates
-SAS's <code>Proc Freq</code> results.</p></li>
+<span class="pkg">SAS</span>'s <code>Proc Freq</code> results.</p></li>
 <li><p><code>"score"</code>: An asymptotic score test via <code><a href="https://rdrr.io/r/stats/prop.test.html" class="external-link">prop.test()</a></code>.</p></li>
 </ul></dd>
 
@@ -110,11 +110,11 @@ and must be one of <code>"two_sided"</code>, <code>"greater"</code>, or <code>"l
 </dl></div>
     <div id="value">
     <h2>Value</h2>
-    <p>An object with classes <code>"bin_prop_test"</code> and <code>"segue_object"</code> with
-elements</p><ul><li><p><code>code</code>: contains code in R and SAS for <code><a href="translate.html">translate()</a></code>.</p></li>
-<li><p><code>results</code>: a list with the results,</p></li>
-<li><p><code>data_characteristics</code>: characteristics of the data.</p></li>
-<li><p><code>options</code>: records options that were used by the function.</p></li>
+    <p>A <a href="segue_object.html">segue object</a> with classes <code>"bin_prop_test"</code> and
+<code>"segue_object"</code>. <code>results</code> is a list with one <code>htest</code> object.
+<code>data_characteristics</code> has these elements:</p><ul><li><p><code>missing</code>: The number of missing values that were removed.</p></li>
+<li><p><code>events</code>: The number of events.</p></li>
+<li><p><code>total</code>: The number of observations without missing values.</p></li>
 </ul></div>
     <div id="details">
     <h2>Details</h2>
@@ -218,6 +218,8 @@ Intervals for Discrete Data.” <em>The R Journal</em> 2 (1): 53–58.
 <a href="https://doi.org/10.32614/RJ-2010-008" class="external-link">doi:10.32614/RJ-2010-008</a>
 .</p>
 <p>Hirji, K. 2006. <em>Exact Analysis of Discrete Data</em>. Chapman and Hall/CRC.</p>
+<p>SAS Institute Inc. 2025. "The FREQ Procedure." In <em>SAS/STAT 15.4 User's
+Guide</em>. SAS Institute Inc., Cary, NC.</p>
 <p>CAMIS Working Group page on the Binomial Test:
 <a href="https://psiaims.github.io/CAMIS/Comp/r-sas_binomial_test.html" class="external-link">https://psiaims.github.io/CAMIS/Comp/r-sas_binomial_test.html</a></p>
     </div>
@@ -244,7 +246,7 @@ Intervals for Discrete Data.” <em>The R Journal</em> 2 (1): 53–58.
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 8</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   estimate statistic  p.value parameter conf.low conf.high method    alternative</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>    0.273        91 5.86<span style="color: #949494;">e</span><span style="color: #BB0000;">-17</span>       333    0.226     0.325 Exact bi… two.sided  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>    0.273        91 5.86<span style="color: #949494;">e</span><span style="color: #BB0000;">-17</span>       333    0.226     0.325 Exact bi… two_sided  </span>
 </code></pre></div>
     </div>
   </div>

@@ -19,7 +19,7 @@ data and Turnbull estimates for left- and interval-censored data."><!-- mathjax 
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">segue</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.0.1</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.0.1.9000</span>
       </span>
     </div>
 
@@ -126,12 +126,15 @@ values are an error.</p></dd>
 </dl></div>
     <div id="value">
     <h2>Value</h2>
-    <p>An object with classes <code>"censored_survival_table"</code> and
-<code>"segue_object"</code> with elements</p><ul><li><p><code>code</code>: contains code in R and SAS for <code><a href="translate.html">translate()</a></code>.</p></li>
-<li><p><code>results</code>: a list with one element, the <code><a href="https://rdrr.io/pkg/survival/man/survfit.html" class="external-link">survival::survfit()</a></code> result.</p></li>
-<li><p><code>data_characteristics</code>: characteristics of the data.</p></li>
-<li><p><code>options</code>: records options that were used by the function.</p></li>
-</ul></div>
+    <p>A <a href="segue_object.html">segue object</a> with classes
+<code>"censored_survival_table"</code> and <code>"segue_object"</code>. <code>results</code> is a list with
+one element, the <code><a href="https://rdrr.io/pkg/survival/man/survfit.html" class="external-link">survival::survfit()</a></code> result. <code>data_characteristics</code> has
+these elements:</p><ul><li><p><code>missing</code>: The number of rows removed because of missing values.</p></li>
+<li><p><code>total</code>: The number of rows used in the analysis.</p></li>
+<li><p><code>censored</code>: The number of censored rows.</p></li>
+</ul><p><code>ptype</code> is a data frame with no rows and the time, event, and group columns
+of <code>data</code>, which <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> uses to give the group columns their types.</p>
+    </div>
     <div id="details">
     <h2>Details</h2>
     <p><span class="pkg">R</span>'s <span class="pkg">survival</span> package has good concordance with what
