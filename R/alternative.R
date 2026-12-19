@@ -27,3 +27,19 @@ convert_alternative <- function(alternative, call = rlang::caller_env()) {
     greater = "greater"
   )
 }
+
+# The inverse of convert_alternative(), for the `alternative` column of tidy
+# results: `tidy()` methods report the values that segue functions take.
+tidy_alternative <- function(x) {
+  if (!"alternative" %in% names(x)) {
+    return(x)
+  }
+  segue_values <- c(
+    two.sided = "two_sided",
+    less = "lesser",
+    greater = "greater"
+  )
+  known <- x$alternative %in% names(segue_values)
+  x$alternative[known] <- unname(segue_values[x$alternative[known]])
+  x
+}

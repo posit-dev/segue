@@ -162,6 +162,15 @@ test_that("strata_to_columns() removes padding from factors", {
   expect_setequal(as.character(res$site), c("s2", "site one"))
 })
 
+test_that("strata_to_columns() keeps character strata columns as character", {
+  ptype <- data.frame(site = character(0))
+  tidy_res <- dplyr::tibble(strata = c("site=s2", "site=site one"), N = 1:2)
+
+  res <- strata_to_columns(tidy_res, ptype, "site")
+  expect_equal(res$site, c("s2", "site one"))
+  expect_equal(res$N, 1:2)
+})
+
 test_that("strata_to_columns() passes through results without strata", {
   skip_if_not_installed("survival")
   ptype <- surv_strata_test_data()[0, ]
@@ -235,6 +244,20 @@ test_that("censored_survival_sas_code() writes Proc Iclifetest code", {
     sas_code <- censored_survival_sas_code(list(), left)
     rlang::exec("sas_proc", !!!sas_code)
   })
+})
+
+test_that("censored_survival_table() keeps a prototype of the data", {
+  skip_if_not_installed("survival")
+  dat <- surv_strata_test_data()
+  dat$extra <- 1
+
+  res <- censored_survival_table(time, event = status, group = arm, data = dat)
+  expect_named(
+    res,
+    c("code", "results", "options", "data_characteristics", "ptype")
+  )
+  expect_equal(res$ptype, dat[0, c("time", "status", "arm")])
+  expect_named(res$data_characteristics, c("missing", "total", "censored"))
 })
 
 test_that("censored_survival_table() saves the SAS code", {

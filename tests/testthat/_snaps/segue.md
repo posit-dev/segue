@@ -94,3 +94,11 @@
       Error:
       ! The `data_characteristics` argument should be a list, not a number.
 
+---
+
+    Code
+      new_segue(code = cls, results = list(1), ptype = 1)
+    Condition
+      Error:
+      ! The `ptype` argument should be a data frame or `NULL`, not a number.
+

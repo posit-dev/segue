@@ -21,7 +21,7 @@ test_that("censored_logrank_test() matches survdiff() for two groups", {
   expect_equal(unname(tidy(res)$parameter), 1)
   expect_identical(tidy(res)$p.value, fit$pvalue)
   expect_equal(tidy(res)$method, "Log-rank test")
-  expect_equal(tidy(res)$alternative, "two.sided")
+  expect_equal(tidy(res)$alternative, "two_sided")
 })
 
 test_that("censored_logrank_test() matches survdiff() with strata", {
@@ -120,7 +120,7 @@ test_that("censored_logrank_test() computes one-sided p-values from z", {
   )
   expect_equal(z^2, fit$chisq)
   expect_equal(unname(tidy(lesser)$statistic), z)
-  expect_equal(tidy(lesser)$alternative, "less")
+  expect_equal(tidy(lesser)$alternative, "lesser")
   expect_equal(tidy(greater)$alternative, "greater")
   expect_equal(tidy(lesser)$p.value, stats::pnorm(z))
   expect_equal(
@@ -467,10 +467,13 @@ test_that("censored_logrank_test() returns a segue object", {
   expect_equal(
     res$options,
     list(
+      time = "time",
+      event = "event",
+      group = "group",
+      strata = character(),
       alternative = "two_sided",
       weights = "log_rank",
-      reference_level = "Control",
-      strata = character()
+      reference_level = "Control"
     )
   )
   expect_equal(res$data_characteristics$total, 37L)
@@ -607,7 +610,7 @@ test_that("censored_logrank_test() uses the first group with complete rows as th
     strata = sex,
     alternative = "lesser"
   ))
-  expect_equal(tidy(lesser)$alternative, "less")
+  expect_equal(tidy(lesser)$alternative, "lesser")
   expect_equal(unname(tidy(lesser)$statistic)^2, unname(tidy(res)$statistic))
 })
 

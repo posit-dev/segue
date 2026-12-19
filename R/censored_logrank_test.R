@@ -132,14 +132,14 @@ censored_logrank_test <- function(
   data,
   ...,
   strata = NULL,
-  alternative = c("two_sided", "lesser", "greater"),
+  alternative = "two_sided",
   weights = c("log_rank", "peto_peto"),
   na_rm = TRUE
 ) {
   rlang::check_installed("survival")
   rlang::check_dots_empty()
   rlang::check_data_frame(data)
-  alternative <- rlang::arg_match(alternative)
+  convert_alternative(alternative)
   weights <- rlang::arg_match(weights)
   rho <- switch(weights, log_rank = 0, peto_peto = 1)
   rlang::check_bool(na_rm)
@@ -161,39 +161,25 @@ censored_logrank_test <- function(
     check_factor_column(data[[col]], col, "strata")
   }
 
-  # The reference group is chosen after missing values are removed.
-  groups_in_data <- levels(factor(data[[group_col]]))
-
   # The analysis data has only the variables of the analysis, so that missing
-  # values elsewhere in `data` don't remove rows.
+  # values elsewhere in `data` don't remove rows. The reference group is chosen
+  # after missing values are removed.
+  complete <- complete_analysis_data(
+    data,
+    c(time_col, event_col, group_col, strata),
+    na_rm
+  )
   analysis <- data.frame(
-    .time = data[[time_col]],
-    .event = data[[event_col]],
-    .group = data[[group_col]],
-    data[strata],
+    .time = complete$data[[time_col]],
+    .event = complete$data[[event_col]],
+    .group = complete$data[[group_col]],
+    complete$data[strata],
     check.names = FALSE
   )
-  if (!na_rm) {
-    check_no_missing(analysis, c(time_col, event_col, group_col, strata))
-  }
-  analysis <- analysis[stats::complete.cases(analysis), , drop = FALSE]
   time <- analysis$.time
   event <- analysis$.event
-  group <- factor(analysis$.group)
-
-  dropped_groups <- setdiff(groups_in_data, levels(group))
-  if (length(dropped_groups) > 0) {
-    cli::cli_warn(
-      "{cli::qty(dropped_groups)}The group{?s} {.val {dropped_groups}} {?has/have} no
-       rows without missing values and {?is/are} left out of the analysis."
-    )
-  }
-  if (nlevels(group) < 2) {
-    cli::cli_abort(
-      "{.arg group} must have at least two groups with complete data, not
-       {nlevels(group)}."
-    )
-  }
+  group <- droplevels(analysis$.group)
+  check_analysis_groups(data[[group_col]], group, group_col)
 
   # With two groups, the test compares the second group with the reference group,
   # the first level, so it can be one-sided. With more groups, it tests whether
@@ -299,13 +285,16 @@ censored_logrank_test <- function(
     code = list(r = list(code_r), sas = list(code_sas)),
     results = list(fit),
     options = list(
+      time = time_col,
+      event = event_col,
+      group = group_col,
+      strata = strata,
       alternative = alternative,
       weights = weights,
-      reference_level = reference_level,
-      strata = strata
+      reference_level = reference_level
     ),
     data_characteristics = list(
-      missing = nrow(data) - length(time),
+      missing = complete$missing,
       total = length(time),
       events = purrr::map_int(split(event, group), sum)
     ),
@@ -370,9 +359,11 @@ tidy.censored_logrank_test <- function(x, ...) {
   method <- logrank_label(options)
   # One-sided tests are only possible with two groups.
   if (options$alternative == "two_sided") {
-    return(alt_tidy_survdiff(x$results[[1]], method))
+    res <- alt_tidy_survdiff(x$results[[1]], method)
+  } else {
+    res <- broom::tidy(logrank_z_htest(x$results[[1]], options, method))
   }
-  broom::tidy(logrank_z_htest(x$results[[1]], options, method))
+  tidy_alternative(res)
 }
 
 # The test can't be computed if no events happened while at least two groups

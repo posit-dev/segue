@@ -83,7 +83,7 @@ test_that("bin_prop_test() can use exact_binom_test_sas()", {
   )
   expect_equal(
     res$code$sas,
-    list(list(proc = "freq", tables = "resp / binomial", exact = "binomial"))
+    list(list(proc = "freq", tables = "&var / binomial", exact = "binomial"))
   )
 })
 
@@ -127,8 +127,7 @@ test_that("bin_prop_test() can use prop.test()", {
     res$code$sas,
     list(list(
       proc = "freq",
-      data = "{data set}",
-      tables = "{analysis column} / binomial(cl=score)"
+      tables = "&var / binomial(cl=score)"
     ))
   )
 })
